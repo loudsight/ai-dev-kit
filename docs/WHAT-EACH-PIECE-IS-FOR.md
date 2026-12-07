@@ -54,6 +54,17 @@ repository but must be installed once per clone.
 `cat` or `less` over 400 lines and says to read a range, grep, or delegate. Tune `THRESHOLD_LINES` and `EXEMPT_PATTERNS` in the
 script. It fails open: with no `jq`, or any doubt, it lets the call through.
 
+## `.claude/agents/worker-lean.md`
+
+*Failure:* every background worker is offered every tool, and a worker that lacks one quietly swaps in a weaker check. This
+agent lists only the tools a code task usually needs, and must reply `blocked` when a step needs another. *Cost:* the caller
+sends such tasks to a general agent.
+
+## [Command guards](COMMAND-GUARDS.md) (an example, not switched on)
+
+*Failure:* a rule written in `AGENTS.md` ("never `git add -A`") is forgotten in a long session. The example denies or asks
+before such commands. *Cost:* you maintain the patterns; they match command text and are not a security boundary.
+
 ## `scripts/myEnv.sh`
 
 *Failure:* an agent's shell does not load your profile, so `java` or `mvn` is missing. Source this file first. It also records two

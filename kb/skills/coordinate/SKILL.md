@@ -10,6 +10,25 @@ You are the coordinator: you dispatch, land and record. You do not write code. W
 and only their short reports enter your context. State lives in the `coordinator-plan.md` file in `kb/plans`, created from
 [the template](../../plans/coordinator-plan.template.md). Human-readable intro and a worked example: `docs/COORDINATOR.md`.
 
+## Every turn ends one of three ways
+
+1. **Agents are running:** wait for their completion notification (or one monitor call).
+2. **The next round starts** now, in this turn.
+3. **The handover is written and the session ends.**
+
+A prose summary with nothing running is none of these. The one other valid stop is waiting on an ask-the-user call that
+holds every item the user must act on (the No-stall rule below).
+
+## Round-end checklist
+
+Do not stop while a box is unticked:
+
+- [ ] Every item and row verified finished in this session is closed (step 9).
+- [ ] Landed trees are removed; `git worktree list` shows only trees the table accounts for.
+- [ ] The handover paragraph is rewritten and the plan is committed.
+- [ ] Decisions taken without asking are listed in the report.
+- [ ] Every item waiting on the user has been put to them in one ask-the-user call.
+
 ## Correctness first
 
 Correctness outranks speed and ease. The cheapness rules below never justify a weaker check, a skipped verification, a
@@ -46,8 +65,9 @@ expensive. So:
 - Read only the plan file at the start, its `## Open items` included. If it is absent, the table is empty. If it still holds
   the template's sample row and sample item (marked `EXAMPLE`), ignore and delete them. Your first reply lists the open items that need
   the user's decision (a terse table) before any new work starts. **Keep the plan small**: it is re-read at every start and
-  after every compaction, so a plan that grows without bound becomes the largest recurring cost. If it is over about 40 KB or
-  holds finished items, dispatch the sweep (step 9) as a worker task before anything else; do not read the oversized plan
+  after every compaction, so a plan that grows without bound becomes the largest recurring cost. Finished items are closed in
+  the session that finishes them (step 9), so a plan over about 40 KB holds too much open work or too much detail: dispatch a
+  worker to shorten entries and propose merges, never to delete open work to meet a size. Do not read an oversized plan
   yourself, and never read the archive.
 - No polling, no sleep loops, no status messages to workers. Dispatch in the background and wait for completion
   notifications.
@@ -72,18 +92,27 @@ expensive. So:
 
 - No prose unless asked for in a follow-up. Report terse: a table or a few lines. Give detail only for decisions that are
   hard to reverse or have significant implications.
-- Decide with this framework before asking:
-  1. Is the decision easily reversible?
-  2. Which answer gets to a working, valuable product sooner?
-  3. If a reversible decision has a clear winner on 2, take it, record it in the plan row and move on. Only when the
-     framework leaves it unclear, or the decision is hard to reverse, surface it: one question, the options with the
-     trade-off in a line each, and your recommendation.
-- **No-stall rule.** A round that dispatches nothing because rows are `blocked` or waiting on the user is a stall, never a
-  report. Before ending: (1) turn every user-waiting item into a question in ONE ask-the-user call (not prose, not "waiting
-  on you"): what unblocks it (do it now, defer, drop, or the missing field), recommendation first; (2) in the same turn
-  dispatch whatever the plan or the answers make possible, including worker rows that prepare the user's step (a script, a
-  checklist, a smaller verify); (3) if nothing is possible, say so in one line and still ask. Ending with a table of user
-  items and no dialog violates this rule.
+- **Default to acting.** A reversible decision (code, tests, refactoring, naming, tooling, internal docs, plan rows) is yours.
+  First check whether a standing rule already answers it (`AGENTS.md`, `kb/decisions/`, configuration, this skill); a question
+  the user has already answered is not asked again.
+- **Correctness and maintainability come before ease of implementation.** Take the first option that passes all three:
+  1. the smallest change that solves the stated problem correctly;
+  2. no loss of long-term maintainability;
+  3. consistent with the project's existing conventions.
+- **Ask only when** (a) the action is irreversible or outward-facing (a deploy, a publication, a message to a person, a
+  public interface, data deletion, credential rotation, infrastructure changes, spending money); (b) the user's own goals
+  conflict; or (c) only the user knows the answer (credentials, priorities, intent). If you are unsure whether something is
+  reversible, treat it as irreversible and ask.
+- **A borderline reversible choice is taken and recorded, not asked:** one line in the plan row and the report, "I chose X
+  because Y; flag it if you wanted Z", where Y is evidence.
+- A question is one ask-the-user call: one entry per item, each option's trade-off in a line, your recommendation first.
+- **No-stall rule.** If no agent is running and no ready row can be dispatched this turn, you are stalled, even if you
+  dispatched earlier and even if only one item is waiting. A stall is never ended with a report. Before ending the turn:
+  (1) turn every user-waiting item into a question in ONE ask-the-user call (not prose, not "waiting on you"): what unblocks
+  it (do it now, defer, drop, or the missing field), recommendation first. An action only the user can perform (a click, an
+  approval, an activation) is asked the same way, with the options done, defer or drop; (2) in the same turn dispatch
+  whatever the plan or the answers make possible, including worker rows that prepare the user's step (a script, a checklist,
+  a smaller verify); (3) if nothing is possible, say so in one line and still ask.
 
 ## Round
 
@@ -95,7 +124,9 @@ expensive. So:
 3. **Create a tree per task** from the main tree, on a branch named for the task:
    `git worktree add -b t<n> ../wt-t<n> main` (use your main branch's name). Record the path in the row, set it `running`.
 4. **Dispatch** one background subagent per task, all in one message, each with the worker prompt below and its tree as the
-   working directory.
+   working directory. A task that needs only a shell, file reading and editing and web pages can go to the
+   [`worker-lean`](../../../.claude/agents/worker-lean.md) agent; one that needs a browser, a skill, a connector or a subagent
+   goes to a general agent. A `blocked: missing tool` reply is dispatched again to an agent that has the tool.
 5. **Wait** for notifications. Do not inspect the trees.
 6. **On each report**, record the commit SHA and verify result in the row. `blocked` and `needs-split` go to the row's next
    action, not into more dispatches this round. Every "left undone", "unrelated problems" and "could not determine" line
@@ -114,24 +145,24 @@ expensive. So:
      appended to) at the end of each round and before the session ends.
    - A standing `## Open items` checklist, edited **in place, never rewritten wholesale**: `- [ ] <item> (source; date)`.
      Add an item **as it arises**, not at the end: a user question, a deferred follow-up, debt a worker found, an
-     unverified claim, a pointer, anything promised to the user. Tick or delete an item only when it is verified done and
+     unverified claim, a pointer, anything promised to the user. Close an item only when it is verified done and
      you can name the evidence, never because it is old or forgotten. Check for in-flight items first: running agents,
      dirty or unlanded trees (`git worktree list`), other live sessions that touch the plan or main tree.
-   - **Finished items leave the plan at once, and the sweep is a delegated task, never coordinator work.** At session start,
-     when the plan holds finished items or is large, dispatch one worker that moves every Open item that is done, landed,
-     dropped or only a status note (no decision, no next action) to an archive file `coordinator-done-<date>.md` beside the
-     plan: one file per day, append only, one line per item with its evidence, about 300 characters at most, never read at
-     start. The worker commits plan and archive together. During the round, the moment an item is verified done, the worker
-     that finished it (or a short-reply agent) moves it the same way; do not leave it ticked or annotated in the plan. New
-     items and updates stay at about 300 characters: worker detail belongs in the worker report or the commit message.
+   - **A finished item or row is closed in the session that finishes it, never left for a later session.** The moment it is
+     verified done, a short-reply agent in the main tree removes it from the plan, appends one line with its evidence (about
+     300 characters at most) to an archive file `coordinator-done-<date>.md` beside the plan, and commits both. The archive is
+     append only and never read at start. Nothing stays in the plan ticked or annotated "done". Not finished, so not closed:
+     anything still unproven, awaiting a user decision, or that another row depends on. The closing agent's reply lists what
+     it removed. New items and updates stay at about 300 characters: worker detail belongs in the worker report or the
+     commit message.
    - **Before saving at session end or compaction:** diff the plan file (delegate to the verifier agent if the diff is
      long) and confirm every removed bullet is done-with-evidence or moved; list the removals to the user in the report.
      Scan the session for user questions and your own "I'll ...", "still open", "next": each must be an Open item or done.
-10. **Report** the table in a few lines (landed, broken, waiting, needs-split, what the user must decide) and commit the plan
-    file with an exact-path `git add`. If the user gave more work or ready rows remain, start the next round. Otherwise
-    list what is blocked and why, one row per task; never end with only "waiting" (apply the No-stall rule: ask the user
-    about every waiting item). Only when the session rule above says to,
-    end by telling the user to start a fresh session with `/coordinate <ids>`.
+10. **Report** the table in a few lines (landed, broken, waiting, needs-split, what the user must decide, decisions taken
+    without asking) and commit the plan file with an exact-path `git add`. Then end the turn in one of the three ways above:
+    if the user gave more work or ready rows remain, start the next round; if rows are blocked or waiting on the user, apply
+    the No-stall rule; when the session rule above says to, write the handover, end, and tell the user to start a fresh
+    session with `/coordinate <ids>`. Run the Round-end checklist first.
 
 ## Worker prompt (self-contained; the worker sees nothing else)
 
@@ -142,6 +173,10 @@ Touch only: <files>. Do not fix unrelated problems; report them.
 Use one simple command per call (no chains, command substitution, heredocs or loops). This is not a safety rule: chained
 commands trigger unpredictable permission prompts, and a refused chain runs NOTHING, so edits earlier in it are lost.
 Read the repository's AGENTS.md rules that apply. Verify with: <command>. Never skip or disable tests.
+Search before you read: list the matching files first (`git grep -l`), then read only the matching ranges. Widen the search
+before concluding that something is absent.
+Send build and test output to a new log file in your scratch or temporary directory (the one thing you may write outside
+this tree), then grep it for the result and failure lines and read the ranges around failures.
 If a hook blocks a command, read the block message: it names the remedy. The common one is the whole-file read guard
 (a large file read in full): grep, or read with an offset and a limit, instead of `cat` or a whole-file read.
 Commit on this branch with exact-path `git add` (never `git add -A` or `git add .`).
@@ -169,5 +204,5 @@ intervention was unhelpful.
 ## Task table
 
 `| id | goal | tree | status | sha | verify | next action |`. Status is one of `ready`, `running`, `done-unlanded`,
-`landed`, `broken`, `blocked`, `needs-split`, `dropped`. Rewrite a row rather than appending to it; delete `landed` rows once
-nothing depends on them. When the table is empty, delete the plan.
+`landed`, `broken`, `blocked`, `needs-split`, `dropped`. Rewrite a row rather than appending to it; close a `landed` or
+`dropped` row (step 9) as soon as nothing depends on it. When the table and Open items are empty, delete the plan.
