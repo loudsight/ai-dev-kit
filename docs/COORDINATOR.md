@@ -25,6 +25,10 @@ and template link to) and step 6 (link the skills); the hooks, ceiling and `AGEN
 Maven are needed only for the final verify command. Examples use `main`; use your main branch's name, and in a toy repository
 create it with `git init -b main` if your git defaults to `master`.
 
+The kit also ships [`.claude/agents/worker-lean.md`](../.claude/agents/worker-lean.md), a worker with a short tool list for
+tasks that need no browser, skill, connector or subagent. When a step needs a tool it lacks, it replies `blocked` instead of
+substituting a weaker check.
+
 Without an agent that can run background subagents, run each worker yourself: open one agent session per worktree (in that
 directory), paste the same worker prompt, and bring the reply back to the coordinator session.
 
@@ -69,6 +73,7 @@ Task T1: Add docs/glossary.md with five terms, one per line.
 Touch only: docs/glossary.md. Do not fix unrelated problems; report them.
 Use one simple command per call (no chains, command substitution, heredocs or loops).
 Read the repository's AGENTS.md rules that apply. Verify with: test -s docs/glossary.md. Never skip or disable tests.
+Search before you read. Send long build or test output to a log file in a temporary directory, then grep it.
 If a hook blocks a command, read the block message: it names the remedy.
 Commit on this branch with exact-path `git add` (never `git add -A` or `git add .`).
 Do NOT push, merge, rebase onto other trees, or touch anything outside this directory.
@@ -118,8 +123,8 @@ Table after (`<sha>` is what `git log --oneline -1` shows on main right after th
 
 | id | goal | tree | status | sha | verify | next action |
 |---|---|---|---|---|---|---|
-| T1 | Add `docs/glossary.md`, five terms | | landed | `<sha>` | `test -s docs/glossary.md` | delete next round |
-| T2 | Add `docs/faq.md`, three questions | | landed | `<sha>` | `test -s docs/faq.md` | delete next round |
+| T1 | Add `docs/glossary.md`, five terms | | landed | `<sha>` | `test -s docs/glossary.md` | close: nothing depends on it |
+| T2 | Add `docs/faq.md`, three questions | | landed | `<sha>` | `test -s docs/faq.md` | close: nothing depends on it |
 
 ## Hard rules
 
@@ -130,10 +135,13 @@ Table after (`<sha>` is what `git log --oneline -1` shows on main right after th
 - Never push from the coordinator unless you decide to; landing is local.
 - Land only on a quoted verify result line. A claim is only as strong as its evidence: a check that could not run is
   *unproven*, recorded as an Open item, never reported as done. Spot-check the load-bearing parts of a worker's report.
-- The coordinator does bookkeeping only (plan edits, landing, sweeping trees, committing the plan). Everything else,
-  including moving finished items out of the plan (the sweep), is a worker task.
-- A round that dispatches nothing is a stall, not a report: ask the user, in one batched question, about every blocked or
-  waiting item, with a recommendation first.
+- The coordinator does bookkeeping only (plan edits, landing, removing finished trees, committing the plan). Everything
+  else is an agent's task.
+- A finished item or row is closed in the session that finishes it, with its evidence; none is left for a later session.
+- Every turn ends with agents running, the next round started, or a written handover and the end of the session. Otherwise
+  the coordinator is waiting on one batched question about every blocked or waiting item, with a recommendation first.
+- Correctness and maintainability come before ease. The coordinator decides reversible questions itself and asks only when
+  an action is irreversible or outward-facing, goals conflict, or only you know the answer.
 - Every command is one simple command per call: a chained command that a permission prompt refuses runs nothing at all.
 
 ## What to watch
@@ -141,8 +149,8 @@ Table after (`<sha>` is what `git log --oneline -1` shows on main right after th
 - **Context.** Keep going while context is under about 150k and the last call was under about 55 minutes ago (a call after the
   prompt cache expires re-pays for the whole context). Past about 150k, stop dispatching, land what is verified, write the
   handover, commit the plan and start a fresh session before auto-compaction fires; the plan file carries the state.
-- **Plan size.** The plan is re-read at every start, so keep it small (about 40 KB at most): finished items go to a dated
-  archive file via a sweep worker, and each item stays about 300 characters.
+- **Plan size.** The plan is re-read at every start, so keep it small (about 40 KB at most): finished items are closed to
+  a dated archive file as they finish, and each item stays about 300 characters.
 - **Hooks.** A hook block names its own remedy; the usual one is the whole-file read guard, answered by grep or a ranged read.
 - **Collisions.** Besides files, parallel trees share anything outside the checkout: ports, container names, a shared build
   cache. Run those tasks one at a time.

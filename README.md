@@ -15,6 +15,8 @@ of your product.
 | Task CLI | `tools/syn/` | `syn catalog`, command scaffold, convention and shell-ceiling checks, dead-link check, public-repo guard |
 | Coordinator | `docs/COORDINATOR.md`, `kb/skills/coordinate/`, `kb/skills/handover/` | Run tasks in parallel git worktrees from a task table; land them one at a time; pause safely with a written handover |
 | Hooks | `scripts/git-hooks/`, `.claude/` | Pre-commit checks; a guard against reading huge files whole |
+| Command guards (example) | [`docs/COMMAND-GUARDS.md`](docs/COMMAND-GUARDS.md) | Opt-in settings that deny or ask before risky shell commands |
+| Lean worker | `.claude/agents/worker-lean.md` | A subagent with a short tool list that reports `blocked` rather than skip a check |
 | Environment | `scripts/myEnv.sh` | Toolchain on `PATH` in a shell that lacks it |
 
 Start with [`docs/QUICKSTART.md`](docs/QUICKSTART.md); on a new workstation, give an agent [`docs/BOOTSTRAP.md`](docs/BOOTSTRAP.md) (preflight, decisions, Windows differences, checks). [`docs/WHAT-EACH-PIECE-IS-FOR.md`](docs/WHAT-EACH-PIECE-IS-FOR.md) explains

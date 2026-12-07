@@ -43,6 +43,12 @@ something is broken, goes in `kb/` with a one-line link here.
 - **A failure that is not obvious:** compare a working case with the failing one before theorising.
   `kb/skills/debug-by-comparison/SKILL.md`.
 - **Asking questions:** state the real trade-off. Never invent a rationale the user did not give.
+- **Never reduce security to make something work.** Removing or weakening a control (validation, authentication, a
+  permission check, an allowlist, certificate verification) is not an option to take or recommend. If something cannot meet a
+  control, report that and leave it failing, or find a design that keeps the protection. A question that touches a control
+  says what protection would change.
+- **Optimise token usage; do not restrict it.** Make work cheaper (search before reading, filter output, hand bulk work to a
+  smaller model), not by capping or gating the work, and never by skipping a check.
 
 ## Git
 

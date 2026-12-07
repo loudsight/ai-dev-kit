@@ -40,7 +40,7 @@ context before declaring it.
    the plan; state only; it replaces the whole file and is never appended to; the next coordinator deletes it once actioned. Add
    `### Resume instructions` under it: one entry per in-flight item (template below), then the rules for the next coordinator
    (below), copied in or linked here.
-5. **Open items check** as in the coordinate Round: add items as they arise, tick one only with named evidence, run
+5. **Open items check** as in the coordinate Round: add items as they arise, close one only with named evidence, run
    `git -C kb diff plans/coordinator-plan.md` and list every removed bullet to the user before saving. Commit exact paths:
    `git -C kb add plans/coordinator-plan.md plans/coordinator-handover.md`, then `git -C kb commit`. Push `kb` via the push
    agent.
