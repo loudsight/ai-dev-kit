@@ -12,7 +12,8 @@ past a limit; what does not fit goes in `kb/` with a link. *Cost:* you must keep
 
 *Failure:* an agent learns something expensive, and it vanishes with the session or lands in a plan that is later deleted. The
 filing table gives every kind of finding one home, and "relocate before you delete" stops a sweep destroying it. Agent
-auto-memory is switched off in `.claude/settings.json` so there is one memory, in the repository, reviewed like code.
+auto-memory is switched off in `.claude/settings.json` so there is one memory, in the `kb` repository ([layout](LAYOUT.md)),
+reviewed like code.
 *Cost:* writing and dating notes.
 
 ## `kb/skills/`: reusable prompts

@@ -19,11 +19,10 @@ edit without touching your files. *Rebase* replays a branch's commits on top of 
 forward to that branch with no merge commit. Row statuses: `ready` (can be dispatched), `running` (a worker has it), `landed`
 (merged into main and verified), `broken` (merged but the verifier failed); the full list is in the plan template.
 
-Needs: git 2.17 or later, an agent that can start background subagents (Claude Code does), and a test or check command per
-task. From [QUICKSTART.md](QUICKSTART.md) you need only step 1 (copy the files, including `docs/COORDINATOR.md`, which the skill
-and template link to) and step 6 (link the skills: `coordinate` and `handover`); the hooks, ceiling and `AGENTS.md` steps are optional here. Java 25 and
-Maven are needed only for the final verify command. Examples use `main`; use your main branch's name, and in a toy repository
-create it with `git init -b main` if your git defaults to `master`.
+Needs: git 2.17 or later, an agent that can start background subagents (Claude Code does), a test or check command per
+task, and the kit's [layout](LAYOUT.md), created by [QUICKSTART.md](QUICKSTART.md) step 1 (copy `docs/` too: the skill and
+template name it). Link the skills as in step 6 (`coordinate` and `handover`). Java 25 and Maven run `syn` and the build.
+Examples use `main`; use your main branch's name.
 
 The kit also ships [`.claude/agents/worker-lean.md`](../.claude/agents/worker-lean.md), the default agent for workers and
 verifiers: a short tool list, with no browser, skill, connector or subagent. Use a general agent only when a task needs one of
@@ -33,22 +32,27 @@ those. When a step needs a tool it lacks, it replies `blocked` instead of substi
 is used only after the default has failed for lack of capability, or for an irreversible decision, with the reason written in
 the row.
 
-Trees live in one place: a `wt/` directory beside the repository (`../wt/t<n>` from its root).
+Trees live in one place, `<workspace>/code/wt/` (`../wt` from the superproject root). A task's tree belongs to the repository
+the task changes (the superproject, a submodule or `kb`); the example below changes the superproject. `../wt` and `../kb` are
+outside the project, so give Claude Code access once per session: `/add-dir ../wt` and `/add-dir ../kb` (or start it with
+`claude --add-dir ../wt ../kb`). Without it, expect a permission prompt naming the subagent when a worker touches its tree; if
+it is declined or cannot be asked, the call fails with a permission error and the worker replies `blocked`.
 
 Without an agent that can run background subagents, run each worker yourself: open one agent session per worktree (in that
 directory), paste the same worker prompt, and bring the reply back to the coordinator session.
 
 ## Set up
 
-0. **Commit the kit files first** (QUICKSTART step 1) so that worktrees cut from `main` contain `kb/`, `AGENTS.md` and the rest:
+0. **Commit the kit files first** (QUICKSTART step 1, which also makes the layout) so that worktrees cut from `main` contain
+   `AGENTS.md`, the `kb` link and the rest:
    `git add AGENTS.md CLAUDE.md .gitignore .gitattributes kb docs tools scripts .claude .syn && git commit -m "Add ai-dev-kit"`
    Never commit `tools/syn/.syn-cache/` (a downloaded cache; `.gitignore` excludes it, so do not copy it over).
 1. **Link the skills** (skip if QUICKSTART step 6 already linked all of `kb/skills/`):
    `mkdir -p .claude/skills && ln -s ../../kb/skills/coordinate .claude/skills/coordinate`
    `ln -s ../../kb/skills/handover .claude/skills/handover`
 2. **Create the plan from the template:** `cd kb/plans && cp coordinator-plan.template.md coordinator-plan.md && cd ../..`, then open the new file and **delete the `EXAMPLE` row (keep the table header) and the `EXAMPLE` open item**. The `## Open items` checklist is the standing list of follow-ups; the coordinator edits it in place and asks you about the ones that need a decision, in one question, at the start of each session.
-3. **Commit both** so the main tree is clean: `cd kb/plans && git add coordinator-plan.md && cd ../.. && git add .claude/skills/coordinate .claude/skills/handover && git commit -m "Add coordinator plan"`
-4. **Start your agent in the main tree** and run `/coordinate` followed by one quoted line per task. Say which files each task touches in the line (as below); if you leave it out, the coordinator infers it from the goal and asks when unsure.
+3. **Commit both** so the main tree is clean: `git -C kb add plans/coordinator-plan.md && git -C kb commit -m "Add coordinator plan" && git add .claude/skills/coordinate .claude/skills/handover && git commit -m "Link coordinator skills"` (skip the second commit if the links are already committed)
+4. **Start your agent in the main tree,** give it access (`/add-dir ../wt`, `/add-dir ../kb`), and run `/coordinate` followed by one quoted line per task. Say which files each task touches in the line (as below); if you leave it out, the coordinator infers it from the goal and asks when unsure.
 
 ## Worked example: two independent toy tasks
 
@@ -78,12 +82,14 @@ It then starts two background subagents in one message, each with the
 | Field | Value |
 |---|---|
 | `<branch>` | `t1` |
+| `<absolute tree path>` | the full path of `../wt/t1` |
 | `<id>` and goal | `T1`: add `docs/glossary.md` with five terms, one per line |
 | `<files>` | `docs/glossary.md` |
 | `<command>` | `test -s docs/glossary.md` |
 
-Each worker replies with `status: done`, a SHA, its path and the verify result line quoted exactly (a bare "verify: pass"
-is bounced back to the worker). The coordinator lands them one at a time:
+Each worker replies with `status: done`, a SHA, its path and the verify evidence. `test -s` prints nothing, so here that is
+the command and its exit code (`test -s docs/glossary.md`: exit 0); a command that prints a result line has it quoted
+exactly. A bare "verify: pass" is bounced back to the worker. The coordinator lands them one at a time:
 
 ```
 git -C ../wt/t1 rebase main
@@ -111,10 +117,8 @@ git worktree remove ../wt/t1
 git branch -d t1
 git worktree remove ../wt/t2
 git branch -d t2
-cd kb/plans
-git add coordinator-plan.md
-git commit -m "Coordinator: T1, T2 landed"
-cd ../..
+git -C kb add plans/coordinator-plan.md
+git -C kb commit -m "Coordinator: T1, T2 landed"
 ```
 
 Table after (`<sha>` is what `git log --oneline -1` shows on main right after that task's merge; a rebase changes the worker's SHA, so do not copy the one from its reply):

@@ -1,6 +1,6 @@
 ---
 name: session-close
-description: Close a finished, abandoned or interrupted agent session so nothing stays open: file its learnings, retire or promote its plans, record leftover work. Use when a session ended with work open.
+description: "Close a finished, abandoned or interrupted agent session so nothing stays open: file its learnings, retire or promote its plans, record leftover work. Use when a session ended with work open."
 argument-hint: "[<session-id> | --open]  (no argument = the current session)"
 ---
 

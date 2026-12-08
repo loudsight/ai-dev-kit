@@ -1,6 +1,6 @@
 ---
 name: handover
-description: Pause a coordinator or other long session safely: stop intake, let every live agent reach a safe-to-pause state, reconcile trees and unpushed commits, and write a handover file with resume instructions so the next session can pick up without trusting anything stale. Use when asked to pause, hand over or end a coordinator or long session, or when context is genuinely nearly full. Ends the session only after the handover is committed.
+description: "Pause a coordinator or other long session safely: stop intake, let every live agent reach a safe-to-pause state, reconcile trees and unpushed commits, and write a handover file with resume instructions so the next session can pick up without trusting anything stale. Use when asked to pause, hand over or end a coordinator or long session, or when context is genuinely nearly full. Ends the session only after the handover is committed."
 argument-hint: "(no argument)"
 ---
 
@@ -30,9 +30,10 @@ indicator, or a spent session budget). Measure, do not guess: check actual conte
    | Anything writing to a shared environment's data or a remote host | Wait |
    | Long worker not near done | Ask the user: wait, message it to reach a clean commit point and report, or stop it and record its tree and last commit as unlanded |
 
-3. **Reconcile** through a read-only short-reply agent. It reports: `git status` of the main tree and of `kb`; unpushed
-   commits per repository (superproject, `kb`, each submodule); the worktree list (live, landed, unlanded trees); whether the
-   main tree holds any of this session's own uncommitted changes; and anything waiting on the user.
+3. **Reconcile** through a read-only short-reply agent ([reconcile prompt](../coordinate/prompts.md#handover-reconcile)). It
+   reports: `git status` of the main tree and of `kb`; unpushed commits per repository (superproject, `kb`, each submodule);
+   the worktree list (live, landed, unlanded trees); whether the main tree holds any of this session's own uncommitted
+   changes; and anything waiting on the user.
    **Push only when asked** (through a short-reply push agent; a public repository may need a pull request); otherwise list
    the unpushed commits in the handover. **Never deploy as part of a handover.**
 4. **Write the handover.** Rewrite `coordinator-handover.md` beside the plan, whole: a separate file, never the plan; state
@@ -48,7 +49,7 @@ indicator, or a spent session budget). Measure, do not guess: check actual conte
    | landed | unlanded | stopped | unproven | unpushed | waiting on user |
    |---|---|---|---|---|---|
 
-   Ask anything waiting on the user in one question call. End with "Start a fresh session with /coordinate <ids>". End the
+   Ask anything waiting on the user in one question call. End with "Start a fresh session with /coordinate". End the
    session on this skill's authority only **after** the handover is committed.
 
 ## Resume instructions entry (template)

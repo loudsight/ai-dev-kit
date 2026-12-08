@@ -28,7 +28,7 @@ The plan keeps the table and a standing `## Open items` checklist, edited **in p
   for in-flight work first: running agents, dirty or unlanded trees (`git worktree list`), other live sessions that touch the
   plan or main tree.
 - **A finished item or row is closed in the session that finishes it.** The moment it is verified done, a short-reply agent
-  in the main tree removes it from the plan, appends one line with its evidence (about 300 characters at most) to
+  ([closing prompt](prompts.md#closing-agent)) in the main tree removes it from the plan, appends one line with its evidence (about 300 characters at most) to
   `coordinator-done-<date>.md` beside the plan, and commits both. The archive is append only and never read at start.
   Nothing stays in the plan ticked or annotated "done". Not finished, so not closed: anything still unproven, awaiting a user
   decision, or that another row depends on.

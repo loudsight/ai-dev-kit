@@ -6,9 +6,9 @@ script file and nothing from this kit's `syn` commands. It is **not switched on*
 
 | Command | Decision |
 |---|---|
-| `git add -A`, `git add --all`, `git add .` | deny |
+| `git add -A`, `git add --all`, `git add .`, `git add ./` | deny |
 | `--no-verify` on any git subcommand, `git commit -n` | deny |
-| `git push` with `--force`, `-f`, `--force-with-lease`, `--delete` or `--mirror` | ask |
+| `git push` with `--force`, `-f`, `--force-with-lease`, `--delete`, `-d`, `--mirror`, or a `+branch` or `:branch` refspec | ask |
 | `git reset --hard`, `git clean -f`, `git branch -D` | ask |
 | `rm` with `-r`, `-R` or `--recursive` | ask |
 
@@ -28,7 +28,7 @@ Merge the `PreToolUse` entry beside any you already have (this kit ships one for
         "hooks": [
           {
             "type": "command",
-            "command": "command -v jq >/dev/null 2>&1 || { echo 'command guard: jq is not installed' >&2; exit 2; }; jq -c '((.tool_input.command // \"\") | gsub(\"\\n\"; \";\")) as $c | \"(^|[;&|( ])git( +-[Cc] +[^ ;&|]+)* +\" as $git | \"($|[ ;&|)])\" as $end | def hit($re): $c | test($re); def out($d; $r): {hookSpecificOutput: {hookEventName: \"PreToolUse\", permissionDecision: $d, permissionDecisionReason: $r}}; if hit($git + \"add( [^;&|]*)? (-A|--all|[.])\" + $end) then out(\"deny\"; \"Stage exact paths, not everything.\") elif hit($git + \"[a-z-]+( [^;&|]*)? --no-verify\" + $end) or hit($git + \"commit( [^;&|]*)? -[a-zA-Z]*n[a-zA-Z]*\" + $end) then out(\"deny\"; \"Do not skip hooks. Fix what the hook reports.\") elif hit($git + \"push( [^;&|]*)? (-f|--force|--force-with-lease(=[^ ]*)?|--delete|--mirror)\" + $end) then out(\"ask\"; \"This push can destroy remote history.\") elif hit($git + \"(reset( [^;&|]*)? --hard|clean( [^;&|]*)? (-[a-zA-Z]*f[a-zA-Z]*|--force)|branch( [^;&|]*)? -D)\" + $end) then out(\"ask\"; \"This can discard work that is not recoverable.\") elif hit(\"(^|[;&|( ])rm( [^;&|]*)? (-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\" + $end) then out(\"ask\"; \"Recursive delete.\") else empty end' || exit 2",
+            "command": "command -v jq >/dev/null 2>&1 || { echo 'command guard: jq is not installed' >&2; exit 2; }; jq -c '((.tool_input.command // \"\") | gsub(\"\\n\"; \";\")) as $c | \"(^|[;&|( ])git( +-[Cc] +[^ ;&|]+)* +\" as $git | \"($|[ ;&|)])\" as $end | def hit($re): $c | test($re); def out($d; $r): {hookSpecificOutput: {hookEventName: \"PreToolUse\", permissionDecision: $d, permissionDecisionReason: $r}}; if hit($git + \"add( [^;&|]*)? (-A|--all|[.]/?)\" + $end) then out(\"deny\"; \"Stage exact paths, not everything.\") elif hit($git + \"[a-z-]+( [^;&|]*)? --no-verify\" + $end) or hit($git + \"commit( [^;&|]*)? -[aeiopqsvz]*n[a-zA-Z]*\" + $end) then out(\"deny\"; \"Do not skip hooks. Fix what the hook reports.\") elif hit($git + \"push( [^;&|]*)? (-f|-d|--force|--force-with-lease(=[^ ]*)?|--delete|--mirror|[+:][^ ;&|]+)\" + $end) then out(\"ask\"; \"This push can destroy remote history.\") elif hit($git + \"(reset( [^;&|]*)? --hard|clean( [^;&|]*)? (-[a-zA-Z]*f[a-zA-Z]*|--force)|branch( [^;&|]*)? -D)\" + $end) then out(\"ask\"; \"This can discard work that is not recoverable.\") elif hit(\"(^|[;&|( ])rm( [^;&|]*)? (-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\" + $end) then out(\"ask\"; \"Recursive delete.\") else empty end' || exit 2",
             "timeout": 15
           }
         ]
@@ -59,8 +59,10 @@ The first prints a `deny` decision; the second prints nothing. Delete both files
 - **It matches command text, so it is a guard against slips, not a security boundary.** A script, an alias, `sh -c`, a
   variable, a quoted flag, another global git option before the subcommand (`git --no-pager add -A`) or a bundled form
   (`git add -Av`) gets past it. Keep server-side protections (protected branches, required checks).
-- It can match words inside quoted text, for example a commit message that mentions `git reset --hard` after a space. Reword
-  the message.
+- It can match words inside quoted text, for example a commit message that mentions `git reset --hard` or `git commit -n`,
+  or that has ` -n` as a separate word. Reword the message.
+- Other spellings are not covered, for example `git add :/`, `git add '*'`, or a quoted refspec such as `git push origin
+  '+main'`.
 - Add your own destructive commands (infrastructure, database, container tools) as further branches, and test each with a
   command that must match and one that must not.
 - Claude Code also has `permissions.deny` and `permissions.ask` rules, such as `"ask": ["Bash(git reset --hard *)"]`. They

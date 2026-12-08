@@ -1,7 +1,7 @@
 # Coordinator plan
 
 This file is the coordinator's task table, used by the [coordinate skill](../skills/coordinate/SKILL.md); intro in
-[`docs/COORDINATOR.md`](../../docs/COORDINATOR.md). Delete the file when the table and Open items are empty.
+`docs/COORDINATOR.md`. Delete the file when the table and Open items are empty.
 
 Session budget: none (optional; your own units, for example a token, dispatch or money cap per session).
 

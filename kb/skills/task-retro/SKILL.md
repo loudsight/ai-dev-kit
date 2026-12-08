@@ -1,6 +1,6 @@
 ---
 name: task-retro
-description: Two-pass retrospective when a task is finished: clean up the diff, then look at the session for workflow friction. Use when the user says a task is done, complete or shipped.
+description: "Two-pass retrospective when a task is finished: clean up the diff, then look at the session for workflow friction. Use when the user says a task is done, complete or shipped."
 ---
 
 # Task retro
