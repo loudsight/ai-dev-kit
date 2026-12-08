@@ -79,4 +79,4 @@ preferences and directives become a line here that links into `kb/`.
 
 - Describe here what the agent's shell lacks (a toolchain on `PATH`, an environment file to `source`) and the traps that cost time.
   `scripts/myEnv.sh` is a starting point.
-- Secrets are never in the repository. See `kb/recipes/secrets.md`.
+- Secrets are never in the repository, and never in a prompt to any agent or model. See `kb/recipes/secrets.md`.

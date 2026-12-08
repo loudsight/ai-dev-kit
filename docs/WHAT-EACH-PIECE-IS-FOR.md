@@ -31,7 +31,7 @@ background worker, lands results one at a time, and ends the session when contex
 
 *Failure:* a coordinator session is ended mid-push, mid-deploy or with workers still running, and the next session trusts a
 stale summary. The handover skill stops intake, waits for each live agent to reach a safe-to-pause state, reconciles trees and
-pushes, and writes a state-only handover with per-item resume instructions that the next session re-checks before acting.
+unpushed commits, and writes a state-only handover with per-item resume instructions that the next session re-checks before acting.
 *Cost:* a few minutes of waiting and one extra file in `kb/plans`.
 
 ## `tools/syn/`: the task CLI
