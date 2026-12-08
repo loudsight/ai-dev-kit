@@ -1,9 +1,30 @@
 # Quickstart
 
-Needs: Java 25 and Maven on `PATH`, git, and (for the file-size guard) `jq`.
+Needs: Java 25 and Maven on `PATH`, git, and (for the file-size guard) `jq`. The kit assumes one [layout](LAYOUT.md); step 1
+creates it.
 
 1. **Create your repository from this template,** or copy these files into an existing repository: `AGENTS.md`, `CLAUDE.md`,
-   `kb/`, `tools/syn/`, `scripts/`, `.claude/`, `.syn/`.
+   `kb/`, `tools/syn/`, `scripts/`, `.claude/`, `.syn/`, `.gitattributes` and `.gitignore` (if you already have one, add its
+   lines to yours), and `docs/`.
+
+   Then make the layout. With the project at `<workspace>/code/<project>` and no `<workspace>/code/kb` or `wt` yet, run from
+   the project root (macOS and Linux):
+
+   ```
+   git rm -r -q --cached --ignore-unmatch kb
+   mv kb ../kb
+   git -C ../kb init
+   git -C ../kb add README.md architecture decisions explorations issues plans recipes skills
+   git -C ../kb commit -m "Start kb"
+   ln -s ../kb kb
+   git add kb
+   mkdir -p ../wt
+   ln -s ../kb ../wt/kb
+   ```
+
+   Add each component as a submodule (`git submodule add <url> <module>`) and list it in a root `pom.xml` of `pom` packaging.
+   Commit the project. Give `kb` a remote of its own when you share it; on another machine clone it as `../kb` beside a
+   `git clone --recurse-submodules` of the project, then repeat the last two commands.
 2. **Run `tools/syn/syn catalog`.** The first run has Maven fetch `syn` and its generic commands from Maven Central into
    `tools/syn/.syn-cache/` (a few seconds; a mismatched download fails instead of warning). Ignore `.syn-cache/` in git (the
    `.gitignore` here does).
@@ -38,7 +59,7 @@ Treat the rest as what to expect, and tell us where it differs. Claude Code on W
   `scripts/myEnv.sh` at them with git bash paths (`/c/tools/jdk-25`), or delete the file if `PATH` already has them. `mvn` is a `.cmd`
   file; git bash runs it by that name.
 - **`jq`** is not in git bash. Install it (for example `winget install jqlang.jq`). Without it the bulk-read guard lets every read through.
-- **Symlinks (steps 6 and 7).** `ln -s` in git bash copies the target unless Windows Developer Mode is on and `MSYS=winsymlinks:nativestrict` is
+- **Symlinks (steps 1, 6 and 7).** The `kb` links of step 1 need real symlinks or junctions (**unverified** on Windows). `ln -s` in git bash copies the target unless Windows Developer Mode is on and `MSYS=winsymlinks:nativestrict` is
   exported (and `git config core.symlinks true` before cloning). A copy of `kb/skills` goes stale; a copy of the plans inbox would
   silently catch plans in the wrong place. For the plans inbox, a directory junction needs no elevation:
   `cmd //c mklink //J "%USERPROFILE%\.claude\plans" "<repo path>\kb\plans\inbox"`.

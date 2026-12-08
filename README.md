@@ -10,6 +10,7 @@ of your product.
 | Piece | Where | Why |
 |---|---|---|
 | Agent instructions | `AGENTS.md`, `CLAUDE.md` | One short file for Claude Code, Codex, Copilot, Windsurf and Devin; size-linted |
+| Layout | [`docs/LAYOUT.md`](docs/LAYOUT.md) | Superproject, submodules, `kb` as its own repository, `wt/` worktrees, Maven |
 | Knowledge base | `kb/` | A filing table so each finding has one home; plans hold only work not done |
 | Skills | `kb/skills/*/SKILL.md` | Reusable prompts: evidence first, debug by comparison, session close, sweep, retro |
 | Task CLI | `tools/syn/` | `syn catalog`, command scaffold, convention and shell-ceiling checks, dead-link check, public-repo guard |

@@ -52,6 +52,8 @@ something is broken, goes in `kb/` with a one-line link here.
 
 ## Git
 
+- Layout (`docs/LAYOUT.md`): superproject with submodules; `kb` is its own repository (`git -C kb ...`); worktrees in `../wt`.
+  Commit and push a submodule before the superproject pointer to it.
 - Stage **exact paths** only, never `git add -A` or `git add .`. Check `git status` first: parallel work streams share a tree.
 - Commit work directly to the main branch unless your team works otherwise; **push only when asked.**
 - Never `--no-verify` a hook. Run `scripts/git-hooks/install.sh` once per clone.
