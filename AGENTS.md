@@ -16,7 +16,8 @@ something is broken, goes in `kb/` with a one-line link here.
 
 ## Build and verify
 
-- Fill in your build, test and lint commands here, one line each. Say which one must pass before a push.
+- `mvn verify -f <pom>` must pass before a push. Add your project's other Maven build, test and lint commands here, one line
+  each.
 - Never skip tests by default, and never hide a failure by disabling the test: fix the cause.
 
 ## Scripts
@@ -30,8 +31,7 @@ something is broken, goes in `kb/` with a one-line link here.
   `tools/syn/syn script-list-catalog --markdown`. The pre-commit hook runs `script-check-conventions`.
 - **No new shell or Python.** Shell and Python files are capped by `scripts/legacy-scripts.tsv` and may only shrink
   (`tools/syn/syn script-check-ceiling`). Shell that must stay shell (a git hook, a sourced env file):
-  `script-check-ceiling --raise "<reason>"`; the reviewer sees the reason. Delete this bullet if your stack is not Java and you
-  would rather write scripts in your own language (see `docs/ADAPT-TO-YOUR-STACK.md`).
+  `script-check-ceiling --raise "<reason>"`; the reviewer sees the reason.
 
 ## Evidence and scope
 

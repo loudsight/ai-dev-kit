@@ -28,7 +28,6 @@ The one layout this kit is written for. Every other document assumes it; [QUICKS
 - **Agent access.** `wt/` and `kb/` are outside the superproject. In Claude Code, once per session: `/add-dir ../wt` and
   `/add-dir ../kb`, or start with `claude --add-dir ../wt ../kb`.
 - **Build tool: Maven, on Java 25.** `mvn verify -f <pom>`. The evidence of a pass is its own result lines, `BUILD SUCCESS`
-  and `Tests run: <n>, Failures: 0, Errors: 0`. A check that prints nothing is reported as the command and its exit code. For
-  another stack see [ADAPT-TO-YOUR-STACK.md](ADAPT-TO-YOUR-STACK.md): the build command and result lines are what you replace.
+  and `Tests run: <n>, Failures: 0, Errors: 0`. A check that prints nothing is reported as the command and its exit code.
 - **Deploying.** The kit ships no deploy command and defines no deploy lock, containers or run id. Add deploying as your own
   `remote-mutate` `syn` command; where the handover skill mentions those things, they are the ones your command provides.

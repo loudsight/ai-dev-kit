@@ -37,7 +37,8 @@ creates it.
    index of commands and scripts (`script-check-conventions` fails when it is stale). Both read git's file list, so `git add`
    your files first.
 5. **Edit `AGENTS.md`:** fill in the build and verify commands and the local-tooling notes, and delete what does not fit. Keep it
-   under 12,000 characters; `tools/syn/syn script-check-conventions` checks.
+   under 12,000 characters; `tools/syn/syn script-check-conventions` checks. Tune `.syn/config.properties` too (instruction file
+   name and size cap, ceiling manifest, the directories the catalog scans) and the bulk-read guard's threshold.
 6. **Give your agent the skills.** Claude Code reads skills from `.claude/skills/`:
    `mkdir -p .claude/skills && for d in kb/skills/*/; do ln -s "../../$d" ".claude/skills/$(basename "$d")"; done`.
 7. **Send plan-mode output to the inbox.** Claude Code writes plans to `~/.claude/plans`; point it at the inbox so plans become
@@ -75,7 +76,8 @@ Treat the rest as what to expect, and tell us where it differs. Claude Code on W
 
 ## Adding your first command
 
-When you repeat a task for the second time, `tools/syn/syn script-create-scaffold <area-verb-object> --plugin <name>`, and see
+When you repeat a task for the second time, `tools/syn/syn script-create-scaffold <area-verb-object> --plugin <name>`. A command is a
+Java class implementing the `syn-spi` interface; see
 [the plugin guide](https://github.com/loudsight/dev-toolbox/blob/master/docs/PLUGIN_SPI.md) for the contract and an example.
 
 ## If your repository is public

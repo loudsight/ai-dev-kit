@@ -42,7 +42,7 @@ purpose, search keywords and a **tier** (`read-only`, `local-mutate`, `remote-mu
 let an agent run an irreversible one. `syn catalog <term>` finds it cheaply. `script-check-conventions` fails a command with a
 poor name, no "use when" purpose or no keywords, so the catalog stays searchable. `script-check-ceiling` caps shell and Python
 files and lets the cap only shrink, so new repeatable work goes into commands. *Cost:* Java 25 and Maven on the machine;
-commands are Java (see `ADAPT-TO-YOUR-STACK.md`).
+commands are Java.
 
 ## `scripts/git-hooks/`
 
