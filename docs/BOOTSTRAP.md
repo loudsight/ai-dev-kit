@@ -35,7 +35,8 @@ Maven 3.9); Windows 11 and newer toolchains are **[unverified]**.
 ## 1. Decisions to ask before creating anything
 
 1. Which repository gets the kit: a new one from this template, or an existing one (its name, main branch, whether it is public).
-2. Workspace location. Suggested: `<workspace>/code/<repo>`, worktrees in `<workspace>/code/wt`, tools in `<workspace>/programs`.
+2. Workspace location. Suggested: `<workspace>/code/<repo>`, worktrees in `<workspace>/code/wt` (that is `../wt` from the
+   repository root), tools in `<workspace>/programs`.
 3. Which agents are in use, so only their plan links and hooks are set up.
 4. The build, test and lint commands, and which must pass before a push.
 5. Whether to keep `syn` (needs Java 25) or drop it for a non-Java stack ([`ADAPT-TO-YOUR-STACK.md`](ADAPT-TO-YOUR-STACK.md)).
@@ -112,8 +113,9 @@ stays exactly `@AGENTS.md`.
 
 Only if the owner says yes. See [`COORDINATOR.md`](COORDINATOR.md). Needs the commit from step 9 (worktrees cut from main must contain
 `kb/` and `AGENTS.md`), git 2.17 or later, and an agent that can start background subagents. Copy
-`kb/plans/coordinator-plan.template.md` to `coordinator-plan.md` and delete the `EXAMPLE` row and `EXAMPLE` open item. Worktrees live outside the repository
-(for example `<workspace>/code/wt/`). The kit's `syn` has no `worktree-*` commands, so landing is plain git: `git -C <tree> rebase main`,
+`kb/plans/coordinator-plan.template.md` to `coordinator-plan.md` and delete the `EXAMPLE` row and `EXAMPLE` open item. Link both
+the `coordinate` and `handover` skills (step 6). Worktrees live outside the repository, in `../wt/` beside it
+(`<workspace>/code/wt/` in the suggested layout). The kit's `syn` has no `worktree-*` commands, so landing is plain git: `git -C <tree> rebase main`,
 then `git merge --ff-only <branch>`; on a conflict `git rebase --abort`, mark the row `done-unlanded` and make it a follow-up task. On
 Windows a build in a linked worktree may need `-Dmaven.gitcommitid.skip=true` if it uses the git-commit-id plugin. **[unverified]**
 
