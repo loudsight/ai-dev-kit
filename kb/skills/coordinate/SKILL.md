@@ -193,7 +193,7 @@ The step grants access to the directories; your other permission rules still app
    action, not into more dispatches this round. Every "left undone", "unrelated problems" and "could not determine" line
    becomes an Open item at once (one line each) unless it was fixed this round.
 7. **Land**, one at a time, only rows whose report **quotes the verify command's exact result line** (for example Maven's
-   `BUILD SUCCESS` and test-count line, or pytest's `5 passed in 0.12s`), or, for a command that prints nothing, **names the
+   `BUILD SUCCESS` and test-count line), or, for a command that prints nothing, **names the
    command and its exit code** (`test -s docs/faq.md`: exit 0). A bare "verify: pass" is not evidence: send the hand-back
    back to the worker. A row with no commit closes on a named passing check instead. Land with `git -C <wt>/t<n> rebase main`, check that
    `git -C <repo> branch --show-current` prints `main`, then `git -C <repo> merge --ff-only t<n>`. If `<repo>` is a submodule,

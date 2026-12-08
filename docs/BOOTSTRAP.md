@@ -25,8 +25,8 @@ Maven 3.9); Windows 11 and newer toolchains are **[unverified]**.
 
 1. `uname -sm` and `echo $SHELL`. On Windows use **git bash** (Git for Windows), not PowerShell or cmd. Record the Windows version.
 2. `git --version` (2.17 or later), `git config user.name`, `git config user.email` (ask if unset; never invent), `git config core.autocrlf`.
-3. `java -version` must say 25; `mvn -version` must work. They are needed only to run `syn`, which Maven fetches from Maven Central, so the
-   first run needs network access. Neither on `PATH` is fine: step 3 handles it.
+3. `java -version` must say 25; `mvn -version` must work. The kit requires both. Maven fetches `syn` from Maven Central, so the first
+   run needs network access. Neither on `PATH` is fine: step 3 handles it.
 4. `jq --version`. The bulk-read guard needs it; without `jq` it silently lets every read through. Install it if missing, after asking
    (Windows: `winget install jqlang.jq`).
 5. The agent in use: `claude --version` or the equivalent. Claude Code needs the owner to be signed in.
@@ -38,11 +38,10 @@ Maven 3.9); Windows 11 and newer toolchains are **[unverified]**.
 2. Workspace location. The [layout](LAYOUT.md) is fixed: `<workspace>/code/<project>`, `<workspace>/code/kb` and
    `<workspace>/code/wt`; ask where `<workspace>` is. Suggested for tools: `<workspace>/programs`.
 3. Which agents are in use, so only their plan links and hooks are set up.
-4. The build, test and lint commands, and which must pass before a push.
-5. Whether to keep `syn` (needs Java 25) or drop it for a non-Java stack ([`ADAPT-TO-YOUR-STACK.md`](ADAPT-TO-YOUR-STACK.md)).
-6. Whether to set up the coordinator ([`COORDINATOR.md`](COORDINATOR.md)).
-7. Whether you may edit shell profiles, set user environment variables, install packages or create links in the home directory.
-8. Commit identity, and whether to push at the end.
+4. The Maven build, test and lint commands, and which must pass before a push.
+5. Whether to set up the coordinator ([`COORDINATOR.md`](COORDINATOR.md)).
+6. Whether you may edit shell profiles, set user environment variables, install packages or create links in the home directory.
+7. Commit identity, and whether to push at the end.
 
 ## 2. Get the kit
 

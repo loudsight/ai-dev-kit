@@ -4,6 +4,8 @@ A starting point for working with AI coding agents in a repository: one instruct
 the agents write their findings into, a task CLI (`syn`) that turns repeated work into named, tiered commands, and git hooks that
 keep both honest.
 
+**The kit requires Java 25 and Maven:** it is written for Java projects built with Maven.
+
 Use this repository as a template (**Use this template** on GitHub), or copy what you want. Nothing here is a runtime dependency
 of your product.
 
@@ -21,7 +23,7 @@ of your product.
 | Environment | `scripts/myEnv.sh` | Toolchain on `PATH` in a shell that lacks it |
 
 Start with [`docs/QUICKSTART.md`](docs/QUICKSTART.md); on a new workstation, give an agent [`docs/BOOTSTRAP.md`](docs/BOOTSTRAP.md) (preflight, decisions, Windows differences, checks). [`docs/WHAT-EACH-PIECE-IS-FOR.md`](docs/WHAT-EACH-PIECE-IS-FOR.md) explains
-each piece and what it costs; [`docs/ADAPT-TO-YOUR-STACK.md`](docs/ADAPT-TO-YOUR-STACK.md) says what to change if you do not use Java.
+each piece and what it costs.
 
 The `syn` engine and its generic commands are published on Maven Central as `com.loudsight:syn-cli` and
 `com.loudsight:syn-plugin-kit`; the launcher in `tools/syn/` fetches them. Licence: Apache-2.0.

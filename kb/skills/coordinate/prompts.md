@@ -37,8 +37,8 @@ Do NOT push, merge, rebase onto other trees, or touch anything outside your tree
 At <worker limit, for example about 120k tokens> of context, or if the task is bigger than it looked, stop at a safe point (commit what is complete)
 and reply `needs-split:` with a proposed split and what a fresh worker needs to continue. Do not compact mid-task.
 Reply in at most 15 lines: status (done | blocked | needs-split), commit SHA, tree path and branch, files changed,
-the verify command's result (quote its exact result line, for example Maven's `BUILD SUCCESS` and `Tests run:`, or
-pytest's `5 passed in 0.12s`; if it prints nothing, give the command and its exit code, for example
+the verify command's result (quote its exact result line, for example Maven's `BUILD SUCCESS` and `Tests run:`;
+if it prints nothing, give the command and its exit code, for example
 `test -s docs/faq.md`: exit 0; add failing test names; the coordinator bounces a hand-back without this), anything left undone, a `hooks:` line naming any unhelpful hook
 intervention (none = "hooks: none"), and a `facts:` line: `facts: used <docs> | none | wrong <doc>` (the knowledge-base
 documents you relied on; one you found wrong or stale is reported, never silently edited).
