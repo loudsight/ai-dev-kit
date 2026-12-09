@@ -12,6 +12,4 @@ PATH="$JAVA_HOME/bin:$MAVEN_HOME/bin:$PATH"
 PATH=$(printf '%s' "$PATH" | awk -v RS=: '!seen[$0]++ { printf "%s%s", sep, $0; sep = ":" }')
 export PATH
 
-# Traps this file cannot fix, and that cost time:
-#  - In zsh, never name a variable `path`: it is tied to PATH, and assigning it empties PATH.
-#  - macOS has no GNU `timeout`. Install coreutils and use `gtimeout`, or avoid it.
+# Traps: in zsh a variable named `path` is tied to PATH (assigning it empties PATH); macOS has no GNU `timeout` (use `gtimeout`).

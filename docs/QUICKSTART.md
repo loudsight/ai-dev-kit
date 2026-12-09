@@ -20,8 +20,17 @@ Needs: Java 25 and Maven on `PATH`, git, and (for the file-size guard) `jq`.
 6. **Give your agent the skills.** Claude Code reads skills from `.claude/skills/`:
    `mkdir -p .claude/skills && for d in kb/skills/*/; do ln -s "../../$d" ".claude/skills/$(basename "$d")"; done`.
 7. **Send plan-mode output to the inbox.** Claude Code writes plans to `~/.claude/plans`; point it at the inbox so plans become
-   files in your repository: `rm -rf ~/.claude/plans && ln -s "$PWD/kb/plans/inbox" ~/.claude/plans`. The link breaks if you move
-   the repository, and other agents keep their plans elsewhere (`~/.windsurf/plans`, `~/.devin/plans`).
+   files in your repository. An existing `~/.claude/plans` is moved aside first, not deleted (`ln -s` onto a directory nests the
+   link inside it):
+
+   ```sh
+   mkdir -p ~/.claude
+   [ ! -e ~/.claude/plans ] || mv ~/.claude/plans ~/.claude/plans.old-$(date +%Y%m%d%H%M%S)
+   ln -s "$PWD/kb/plans/inbox" ~/.claude/plans
+   ```
+
+   Copy across any old plans you want to keep in the repository. The link breaks if you move the repository, and other agents keep
+   their plans elsewhere (`~/.windsurf/plans`, `~/.devin/plans`).
 8. **Check it:** `tools/syn/syn script-check-conventions && tools/syn/syn kb-check-links`.
 
 ## Windows (git bash)
