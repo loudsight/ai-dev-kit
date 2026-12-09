@@ -143,7 +143,8 @@ ask how changes get in.
 
 ## What this kit does not do
 
-Its `syn` carries ten commands (`catalog`, `kb-check-links`, `publish-check-private`, `publish-install-hooks`, `script-check-ceiling`,
-`script-check-conventions`, `script-create-scaffold`, `script-list-catalog`, `session-inspect-transcript`, `session-list-open`). It has no
+Its `syn` carries twelve commands (`catalog`, `kb-check-links`, `publish-check-private`, `publish-check-working-hours`,
+`publish-edit-holidays`, `publish-install-hooks`, `script-check-ceiling`, `script-check-conventions`, `script-create-scaffold`,
+`script-list-catalog`, `session-inspect-transcript`, `session-list-open`). It has no
 code index, no worktree helpers, no push-branch guard and no deploy commands; add those as your own `syn` commands when you need them
 ([the plugin guide](https://github.com/loudsight/dev-toolbox/blob/master/docs/PLUGIN_SPI.md)). It installs no software and holds no secrets.

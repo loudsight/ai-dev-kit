@@ -5,8 +5,8 @@ name. This directory is all a repository needs to use it. Nothing here becomes p
 
 **Needs:** Java 25 and Maven on the PATH, and a git repository.
 
-1. Copy `pom.xml` and `syn.tmpl` into your repository (anywhere; a `tools/syn/` directory works), and save `syn.tmpl` as `syn`
-   with `chmod +x`. Ignore `.syn-cache/` in git.
+1. Copy `pom.xml` and `syn` into your repository (anywhere; a `tools/syn/` directory works), and keep `syn` executable
+   (`chmod +x`). Ignore `.syn-cache/` in git.
 2. Run `./syn catalog`. The first run has Maven fetch syn and `syn-plugin-kit` (the generic commands) from Maven Central into
    `.syn-cache/`, failing if a downloaded file does not match Central's published SHA-1 (`--strict-checksums`; Maven only warns by
    default). Delete `.syn-cache/` to update.
@@ -22,9 +22,16 @@ name. This directory is all a repository needs to use it. Nothing here becomes p
    `publish-check-private` class comments in `syn-plugin-kit` for the exact names and formats) in the `.syn/config.properties` of
    the repository that owns the schedule. Without those keys nothing is blocked. This kit sets none.
 
+## Which repository a command works on
+
+The one you are in, not the one that holds the launcher (as with `git`): the launcher takes the git top level of the current
+directory, or the current directory outside git. So `/path/to/kit/tools/syn/syn script-check-ceiling`, run from another
+repository, checks that other repository, with its `.syn/config.properties`. To name a repository explicitly, set `REPO_ROOT`:
+`REPO_ROOT=/path/to/repo /path/to/kit/tools/syn/syn script-check-ceiling`.
+
 ## Your own commands
 
-The full contract, with a tested example: [`docs/PLUGIN_SPI.md`](../docs/PLUGIN_SPI.md).
+The full contract, with a tested example: [the plugin guide](https://github.com/loudsight/dev-toolbox/blob/master/docs/PLUGIN_SPI.md).
 
 A command is a class implementing `com.loudsight.syn.spi.SynCommand` (from `syn-spi`), registered in
 `META-INF/services/com.loudsight.syn.spi.SynCommand`. `syn script-create-scaffold NAME --plugin P` writes one, with the
