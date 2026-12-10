@@ -25,8 +25,8 @@ Maven 3.9); Windows 11 and newer toolchains are **[unverified]**.
 
 1. `uname -sm` and `echo $SHELL`. On Windows use **git bash** (Git for Windows), not PowerShell or cmd. Record the Windows version.
 2. `git --version` (2.17 or later), `git config user.name`, `git config user.email` (ask if unset; never invent), `git config core.autocrlf`.
-3. `java -version` must say 25; `mvn -version` must work. They are needed only to run `syn`, which Maven fetches from Maven Central, so the
-   first run needs network access. Neither on `PATH` is fine: step 3 handles it.
+3. `java -version` must say 25; `mvn -version` must work. The kit requires both. Maven fetches `syn` from Maven Central, so the first
+   run needs network access. Neither on `PATH` is fine: step 3 handles it.
 4. `jq --version`. The bulk-read guard needs it; without `jq` it silently lets every read through. Install it if missing, after asking
    (Windows: `winget install jqlang.jq`).
 5. The agent in use: `claude --version` or the equivalent. Claude Code needs the owner to be signed in.
@@ -34,14 +34,14 @@ Maven 3.9); Windows 11 and newer toolchains are **[unverified]**.
 
 ## 1. Decisions to ask before creating anything
 
-1. Which repository gets the kit: a new one from this template, or an existing one (its name, main branch, whether it is public).
-2. Workspace location. Suggested: `<workspace>/code/<repo>`, worktrees in `<workspace>/code/wt`, tools in `<workspace>/programs`.
+1. Which repository gets the kit (it becomes the superproject), which components are its submodules: a new one from this template, or an existing one (its name, main branch, whether it is public).
+2. Workspace location. The [layout](LAYOUT.md) is fixed: `<workspace>/code/<project>`, `<workspace>/code/kb` and
+   `<workspace>/code/wt`; ask where `<workspace>` is. Suggested for tools: `<workspace>/programs`.
 3. Which agents are in use, so only their plan links and hooks are set up.
-4. The build, test and lint commands, and which must pass before a push.
-5. Whether to keep `syn` (needs Java 25) or drop it for a non-Java stack ([`ADAPT-TO-YOUR-STACK.md`](ADAPT-TO-YOUR-STACK.md)).
-6. Whether to set up the coordinator ([`COORDINATOR.md`](COORDINATOR.md)).
-7. Whether you may edit shell profiles, set user environment variables, install packages or create links in the home directory.
-8. Commit identity, and whether to push at the end.
+4. The Maven build, test and lint commands, and which must pass before a push.
+5. Whether to set up the coordinator ([`COORDINATOR.md`](COORDINATOR.md)).
+6. Whether you may edit shell profiles, set user environment variables, install packages or create links in the home directory.
+7. Commit identity, and whether to push at the end.
 
 ## 2. Get the kit
 
@@ -50,9 +50,12 @@ Maven 3.9); Windows 11 and newer toolchains are **[unverified]**.
 2. Read, in this order and only these: `README.md`, `docs/QUICKSTART.md`, `docs/WHAT-EACH-PIECE-IS-FOR.md`, `AGENTS.md`,
    `kb/README.md`. Read `docs/COORDINATOR.md` only if the coordinator is wanted.
 3. If you are starting from the template, the clone is the repository; otherwise copy `AGENTS.md`, `CLAUDE.md`, `kb/`, `tools/syn/`,
-   `scripts/`, `.claude/`, `.syn/`, `.gitattributes` and your merged `.gitignore` entries into the target. Do not copy `.git/`,
+   `scripts/`, `docs/`, `.claude/`, `.syn/`, `.gitattributes` and your merged `.gitignore` entries into the target. Do not copy `.git/`,
    `tools/syn/.syn-cache/`, `.github/`, `.public-repo` or `.public-allowlist`.
-4. Line endings (Windows): `grep -c $'\r' tools/syn/syn scripts/git-hooks/pre-commit .claude/hooks/bulk-read-guard.sh` must print 0 for
+4. Make the layout with the commands in [QUICKSTART.md](QUICKSTART.md) step 1: `kb` moves to its own repository beside the
+   project and is linked back, and components become submodules. If `../kb` already exists, stop and ask. Then
+   `test -f kb/README.md` exits 0.
+5. Line endings (Windows): `grep -c $'\r' tools/syn/syn scripts/git-hooks/pre-commit .claude/hooks/bulk-read-guard.sh` must print 0 for
    each. If not, re-check out after fixing `.gitattributes`: `git rm --cached -r . && git reset --hard`.
 
 ## 3. Toolchain and environment file (QUICKSTART's toolchain note)
@@ -104,17 +107,20 @@ stays exactly `@AGENTS.md`.
    elevation): `cmd //c mklink //J "%USERPROFILE%\.claude\plans" "<repo path>\kb\plans\inbox"`. The link breaks if the repository moves.
    Other agents keep plans elsewhere (`~/.windsurf/plans`, `~/.devin/plans`); set up only those in use. Ask before touching the home
    directory.
-3. Keep `kb/` inside the repository (the kit's default). A `kb/` that is a symlink to a separate clone works on macOS and Linux but copies
-   on Windows, and a worker running in a separate git worktree cannot write through such a symlink.
+3. `kb/` is the separate repository from step 2, reached through the `kb` link ([LAYOUT.md](LAYOUT.md)). On Windows use
+   junctions (`cmd //c mklink //J`) for the two `kb` links **[unverified]**.
 4. After moving or retiring any kb document run `tools/syn/syn kb-check-links`.
 
 ## 7. Optional: the coordinator
 
-Only if the owner says yes. See [`COORDINATOR.md`](COORDINATOR.md). Needs the commit from step 9 (worktrees cut from main must contain
+Only if the owner says yes. See [`COORDINATOR.md`](COORDINATOR.md). Needs the commit from step 9 (worktrees are cut from the main branch, `worktree.branch` in `.syn/config.properties`, and must contain
 `kb/` and `AGENTS.md`), git 2.17 or later, and an agent that can start background subagents. Copy
-`kb/plans/coordinator-plan.template.md` to `coordinator-plan.md` and delete the `EXAMPLE` row and `EXAMPLE` open item. Worktrees live outside the repository
-(for example `<workspace>/code/wt/`). The kit's `syn` has no `worktree-*` commands, so landing is plain git: `git -C <tree> rebase main`,
-then `git merge --ff-only <branch>`; on a conflict `git rebase --abort`, mark the row `done-unlanded` and make it a follow-up task. On
+`kb/plans/coordinator-plan.template.md` to `coordinator-plan.md` and delete the `EXAMPLE` row and `EXAMPLE` open item. Link both
+the `coordinate` and `handover` skills (step 6). Worktrees live in `<workspace>/code/wt/` ([LAYOUT.md](LAYOUT.md)), created and
+removed by the `WorktreeCreate` and `WorktreeRemove` hooks in `.claude/settings.json` and landed with `tools/syn/syn worktree-land`
+and `worktree-sweep`; Claude Code needs `/add-dir ../wt` and `/add-dir ../kb` once per session. On a landing conflict
+`worktree-land` changes nothing: mark the row `done-unlanded` and make it a follow-up task. Agents without these hooks:
+[COORDINATOR.md](COORDINATOR.md). On
 Windows a build in a linked worktree may need `-Dmaven.gitcommitid.skip=true` if it uses the git-commit-id plugin. **[unverified]**
 
 ## 8. Checks (run all; report PASS or FAIL with the actual output; claim PASS only for what ran)
@@ -133,18 +139,18 @@ Windows a build in a linked worktree may need `-Dmaven.gitcommitid.skip=true` if
 | 10 | Pipe a Read request for a 500-line file into `bash .claude/hooks/bulk-read-guard.sh` | denied; with `jq` off `PATH` it fails open (note it) |
 | 11 | Skills linked or copied; plan inbox linked | one entry per kb skill; a file written to `~/.claude/plans` appears in `kb/plans/inbox/` |
 | 12 | Start the agent; ask "which command finds dead links in the knowledge base?" | it uses `tools/syn/syn catalog`; then ask for a short plan: it lands in `kb/plans/inbox/` |
-| 13 | `git status --short` after the commit | clean |
+| 13 | `git status --short` and `git -C kb status --short` after the commit | clean |
+| 14 | `readlink kb` | `../kb` |
+| 15 | `tools/syn/syn coord-check-plan kb/plans/coordinator-plan.template.md` | exit 0 (two warnings about objective files you may not have) |
 
 ## 9. Commit
 
-`git status`, stage the exact kit paths, `git commit -m "Add ai-dev-kit"` (the pre-commit hook runs the checks; never `--no-verify`).
+`git status` (and `git -C kb status`), stage the exact kit paths (`kb` is the link; commit its contents with `git -C kb`), `git commit -m "Add ai-dev-kit"` (the pre-commit hook runs the checks; never `--no-verify`).
 Commit to the main branch unless the owner's team uses branches. Do not push unless asked. If the target repository is public, stop and
 ask how changes get in.
 
 ## What this kit does not do
 
-Its `syn` carries twelve commands (`catalog`, `kb-check-links`, `publish-check-private`, `publish-check-working-hours`,
-`publish-edit-holidays`, `publish-install-hooks`, `script-check-ceiling`, `script-check-conventions`, `script-create-scaffold`,
-`script-list-catalog`, `session-inspect-transcript`, `session-list-open`). It has no
-code index, no worktree helpers, no push-branch guard and no deploy commands; add those as your own `syn` commands when you need them
+Its `syn` carries the generic commands: `catalog`, `kb-check-links`, `publish-*`, `script-*`, `session-*`, the `worktree-*` and
+`coord-*` commands (`tools/syn/syn catalog` lists them all). It has no code index, no push-branch guard and no deploy commands; add those as your own `syn` commands when you need them
 ([the plugin guide](https://github.com/loudsight/dev-toolbox/blob/master/docs/PLUGIN_SPI.md)). It installs no software and holds no secrets.

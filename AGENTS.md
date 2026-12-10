@@ -16,7 +16,8 @@ something is broken, goes in `kb/` with a one-line link here.
 
 ## Build and verify
 
-- Fill in your build, test and lint commands here, one line each. Say which one must pass before a push.
+- `mvn verify -f <pom>` must pass before a push. Add your project's other Maven build, test and lint commands here, one line
+  each.
 - Never skip tests by default, and never hide a failure by disabling the test: fix the cause.
 
 ## Scripts
@@ -30,8 +31,7 @@ something is broken, goes in `kb/` with a one-line link here.
   `tools/syn/syn script-list-catalog --markdown`. The pre-commit hook runs `script-check-conventions`.
 - **No new shell or Python.** Shell and Python files are capped by `scripts/legacy-scripts.tsv` and may only shrink
   (`tools/syn/syn script-check-ceiling`). Shell that must stay shell (a git hook, a sourced env file):
-  `script-check-ceiling --raise "<reason>"`; the reviewer sees the reason. Delete this bullet if your stack is not Java and you
-  would rather write scripts in your own language (see `docs/ADAPT-TO-YOUR-STACK.md`).
+  `script-check-ceiling --raise "<reason>"`; the reviewer sees the reason.
 
 ## Evidence and scope
 
@@ -43,9 +43,17 @@ something is broken, goes in `kb/` with a one-line link here.
 - **A failure that is not obvious:** compare a working case with the failing one before theorising.
   `kb/skills/debug-by-comparison/SKILL.md`.
 - **Asking questions:** state the real trade-off. Never invent a rationale the user did not give.
+- **Never reduce security to make something work.** Removing or weakening a control (validation, authentication, a
+  permission check, an allowlist, certificate verification) is not an option to take or recommend. If something cannot meet a
+  control, report that and leave it failing, or find a design that keeps the protection. A question that touches a control
+  says what protection would change.
+- **Optimise token usage; do not restrict it.** Make work cheaper (search before reading, filter output, hand bulk work to a
+  smaller model), not by capping or gating the work, and never by skipping a check.
 
 ## Git
 
+- Layout (`docs/LAYOUT.md`): superproject with submodules; `kb` is its own repository (`git -C kb ...`); worktrees in `../wt`.
+  Commit and push a submodule before the superproject pointer to it.
 - Stage **exact paths** only, never `git add -A` or `git add .`. Check `git status` first: parallel work streams share a tree.
 - Commit work directly to the main branch unless your team works otherwise; **push only when asked.**
 - Never `--no-verify` a hook. Run `scripts/git-hooks/install.sh` once per clone.
@@ -73,4 +81,4 @@ preferences and directives become a line here that links into `kb/`.
 
 - Describe here what the agent's shell lacks (a toolchain on `PATH`, an environment file to `source`) and the traps that cost time.
   `scripts/myEnv.sh` is a starting point.
-- Secrets are never in the repository. See `kb/recipes/secrets.md`.
+- Secrets are never in the repository, and never in a prompt to any agent or model. See `kb/recipes/secrets.md`.

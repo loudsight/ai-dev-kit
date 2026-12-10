@@ -1,0 +1,32 @@
+# Layout
+
+The one layout this kit is written for. Every other document assumes it; [QUICKSTART.md](QUICKSTART.md) step 1 creates it.
+
+```
+<workspace>/code/
+  <project>/          the superproject: a git repository holding the kit (AGENTS.md, .claude/, .syn/, docs/, scripts/, tools/)
+    pom.xml           Maven aggregator listing the modules (once there are any)
+    <module>/         each component: its own repository, added as a git submodule
+    kb -> ../kb       a symlink, committed in the superproject
+  kb/                 the knowledge base: its own git repository
+  wt/                 task worktrees, created by the worktree hooks (`worktree.root`, default `../wt`)
+```
+
+## Rules
+
+- **Superproject and submodules.** A change to a module is committed in that module first, then the superproject commits the
+  new submodule pointer. Push in the same order, so a pointer never names an unpushed commit. Keep each submodule checked out
+  on its main branch (`git submodule update` leaves it detached).
+- **`kb` is its own repository.** Commit and push it there (`git -C kb ...`); the superproject never records its contents.
+  A document in `kb/` names a file outside `kb/` by its path from the superproject root, not by a relative link.
+  `kb-check-links` follows relative links inside `kb` through the symlink, but does not check `kb/...` paths written inside
+  `kb` documents.
+- **Worktrees.** A task's tree is a detached checkout of the superproject, with its submodules checked out, under
+  `<workspace>/code/wt/`; the `WorktreeCreate` hook makes it and `syn worktree-land` lands it on `worktree.branch`
+  (`.syn/config.properties`). Work in `kb` needs no tree: it is its own repository.
+- **Agent access.** `wt/` and `kb/` are outside the superproject. In Claude Code, once per session: `/add-dir ../wt` and
+  `/add-dir ../kb`, or start with `claude --add-dir ../wt ../kb`.
+- **Build tool: Maven, on Java 25.** `mvn verify -f <pom>`. The evidence of a pass is its own result lines, `BUILD SUCCESS`
+  and `Tests run: <n>, Failures: 0, Errors: 0`. A check that prints nothing is reported as the command and its exit code.
+- **Deploying.** The kit ships no deploy command and defines no deploy lock, containers or run id. Add deploying as your own
+  `remote-mutate` `syn` command; where the handover skill mentions those things, they are the ones your command provides.

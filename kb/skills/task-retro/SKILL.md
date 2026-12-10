@@ -1,6 +1,6 @@
 ---
 name: task-retro
-description: Two-pass retrospective when a task is finished: clean up the diff, then look at the session for workflow friction. Use when the user says a task is done, complete or shipped.
+description: "Two-pass retrospective when a task is finished: clean up the diff, then look at the session for workflow friction. Use when the user says a task is done, complete or shipped."
 ---
 
 # Task retro
@@ -28,3 +28,10 @@ review an unbounded diff.
 - What should be a line in `AGENTS.md` linking to `kb/`, and what belongs in `kb/` alone?
 
 Report findings with the evidence for each. Propose the smallest edit that would have prevented the friction.
+
+## Pass C (optional): how past workers spent their effort
+
+Run it now and then when you use the [coordinator](../coordinate/SKILL.md), not after every task. Have a read-only agent look
+over recent past sessions and their worker reports for waste: long or repeated reads, unfiltered output, oversized tasks,
+re-dispatches, a costlier model than needed. It makes **proposals only** and edits nothing. Each proposal becomes an Open item
+in the coordinator plan, and the user decides.
