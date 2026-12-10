@@ -5,16 +5,15 @@ This file is the coordinator's task table, used by the [coordinate skill](../ski
 
 Session budget: none (optional; your own units, for example a token, dispatch or money cap per session).
 
+Open items: add items as they arise, one checklist line each, edited in place: `coord-add-item`, `coord-close-item` (see
+[task-table.md](../skills/coordinate/task-table.md)).
+
 A handover is not kept here: the [handover skill](../skills/handover/SKILL.md) writes `coordinator-handover.md` beside this
 file, and the next session reads it first and deletes it.
 
 ## Open items
 
-Edit in place, never rewrite wholesale. Format: `- [ ] <item> (source; date)`. Add items as they arise; close one
-only when verified done, naming the evidence. Closing, the decision log and the size limit:
-[task-table.md](../skills/coordinate/task-table.md).
-
-- [ ] EXAMPLE: sample item, delete it (template; date)
+- [ ] EXAMPLE: sample item, delete it (template; 2026-01-01)
 
 ## Tasks
 
@@ -23,4 +22,4 @@ Escape a pipe inside a cell as `\|`.
 
 | id | goal | touches | blocked-by | tree | status | sha | verify | next action |
 |---|---|---|---|---|---|---|---|---|
-| EXAMPLE | Sample row, delete it: add a glossary | `docs/glossary.md` | | `../wt/t1` | running | | `test -s docs/glossary.md` | delete this row |
+| EXAMPLE | Sample row, delete it: add a glossary | `docs/glossary.md` | | - | ready | | `test -s docs/glossary.md` | delete this row |

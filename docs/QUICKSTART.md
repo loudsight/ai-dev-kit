@@ -7,7 +7,7 @@ creates it.
    `kb/`, `tools/syn/`, `scripts/`, `.claude/`, `.syn/`, `.gitattributes` and `.gitignore` (if you already have one, add its
    lines to yours), and `docs/`.
 
-   Then make the layout. With the project at `<workspace>/code/<project>` and no `<workspace>/code/kb` or `wt` yet, run from
+   Then make the layout. With the project at `<workspace>/code/<project>` and no `<workspace>/code/kb` yet, run from
    the project root (macOS and Linux):
 
    ```
@@ -18,13 +18,11 @@ creates it.
    git -C ../kb commit -m "Start kb"
    ln -s ../kb kb
    git add kb
-   mkdir -p ../wt
-   ln -s ../kb ../wt/kb
    ```
 
    Add each component as a submodule (`git submodule add <url> <module>`) and list it in a root `pom.xml` of `pom` packaging.
    Commit the project. Give `kb` a remote of its own when you share it; on another machine clone it as `../kb` beside a
-   `git clone --recurse-submodules` of the project, then repeat the last two commands.
+   `git clone --recurse-submodules` of the project (`kb` is the committed link).
 2. **Run `tools/syn/syn catalog`.** The first run has Maven fetch `syn` and its generic commands from Maven Central into
    `tools/syn/.syn-cache/` (a few seconds; a mismatched download fails instead of warning). Ignore `.syn-cache/` in git (the
    `.gitignore` here does).

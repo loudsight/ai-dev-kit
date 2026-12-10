@@ -12,6 +12,28 @@
           }
         ]
       }
+    ],
+    "WorktreeCreate": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/tools/syn/syn\" worktree-create --from-hook --print-path",
+            "timeout": 300
+          }
+        ]
+      }
+    ],
+    "WorktreeRemove": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/tools/syn/syn\" worktree-remove --from-hook",
+            "timeout": 120
+          }
+        ]
+      }
     ]
   }
 }

@@ -9,8 +9,7 @@ The one layout this kit is written for. Every other document assumes it; [QUICKS
     <module>/         each component: its own repository, added as a git submodule
     kb -> ../kb       a symlink, committed in the superproject
   kb/                 the knowledge base: its own git repository
-  wt/                 task worktrees: wt/t<n>
-    kb -> ../kb       a symlink, so that `kb` also resolves inside a superproject worktree
+  wt/                 task worktrees, created by the worktree hooks (`worktree.root`, default `../wt`)
 ```
 
 ## Rules
@@ -22,9 +21,9 @@ The one layout this kit is written for. Every other document assumes it; [QUICKS
   A document in `kb/` names a file outside `kb/` by its path from the superproject root, not by a relative link.
   `kb-check-links` follows relative links inside `kb` through the symlink, but does not check `kb/...` paths written inside
   `kb` documents.
-- **Worktrees.** A task's tree belongs to the repository the task changes (the superproject, one submodule or `kb`) and lives in
-  `<workspace>/code/wt/`. A task that changes two repositories is two tasks. A new tree has no submodule contents: a module
-  builds in its own tree, resolving its siblings from the local Maven repository (`mvn install` them first).
+- **Worktrees.** A task's tree is a detached checkout of the superproject, with its submodules checked out, under
+  `<workspace>/code/wt/`; the `WorktreeCreate` hook makes it and `syn worktree-land` lands it on `worktree.branch`
+  (`.syn/config.properties`). Work in `kb` needs no tree: it is its own repository.
 - **Agent access.** `wt/` and `kb/` are outside the superproject. In Claude Code, once per session: `/add-dir ../wt` and
   `/add-dir ../kb`, or start with `claude --add-dir ../wt ../kb`.
 - **Build tool: Maven, on Java 25.** `mvn verify -f <pom>`. The evidence of a pass is its own result lines, `BUILD SUCCESS`
