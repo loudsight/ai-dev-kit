@@ -8,7 +8,6 @@ set -uo pipefail
 THRESHOLD_LINES=400
 # A path containing one of these is always let through whole.
 EXEMPT_PATTERNS=(".claude/settings" ".claude/plans/")
-# -------------------------------------------------------------------------------
 
 command -v jq >/dev/null 2>&1 || exit 0
 INPUT=$(cat)
