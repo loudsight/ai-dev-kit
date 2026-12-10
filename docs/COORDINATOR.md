@@ -9,20 +9,20 @@ context grew with every call, and long-lived sessions became expensive. This des
 in 15 lines, never polls, and ends the session when context gets large.
 
 ```
-task table (file)  ->  coordinator  ->  worker A (worktree wt/t1)  ->  report
-                                    ->  worker B (worktree wt/t2)  ->  report
-                       coordinator lands A, then B (fast-forward)  ->  verifier  ->  table updated
+task table (file)  ->  coordinator  ->  worker A (worktree under ../wt)  ->  report
+                                    ->  worker B (worktree under ../wt)  ->  report
+                       coordinator lands A, then B (worktree-land)  ->  verifier  ->  table updated
 ```
 
-**Terms.** A *worktree* is a second checkout of the same repository in its own directory, on its own branch, so a worker can
-edit without touching your files. *Rebase* replays a branch's commits on top of the latest main. *Fast-forward* moves main
+**Terms.** A *worktree* is a second checkout of the same repository in its own directory, so a worker can
+edit without touching your files. *Rebase* replays a worker's commits on top of the latest main. *Fast-forward* moves main
 forward to that branch with no merge commit. Row statuses: `ready` (can be dispatched), `running` (a worker has it), `landed`
 (merged into main and verified), `broken` (merged but the verifier failed); the full list is in the plan template.
 
 Needs: git 2.17 or later, an agent that can start background subagents (Claude Code does), a test or check command per
 task, and the kit's [layout](LAYOUT.md), created by [QUICKSTART.md](QUICKSTART.md) step 1 (copy `docs/` too: the skill and
 template name it). Link the skills as in step 6 (`coordinate` and `handover`). Java 25 and Maven run `syn` and the build.
-Examples use `main`; use your main branch's name.
+The main branch is `worktree.branch` in `.syn/config.properties` (`main` in this kit; change it to your branch's name).
 
 The kit also ships [`.claude/agents/worker-lean.md`](../.claude/agents/worker-lean.md), the default agent for workers and
 verifiers: a short tool list, with no browser, skill, connector or subagent. Use a general agent only when a task needs one of
@@ -32,25 +32,31 @@ those. When a step needs a tool it lacks, it replies `blocked` instead of substi
 is used only after the default has failed for lack of capability, or for an irreversible decision, with the reason written in
 the row.
 
-Trees live in one place, `<workspace>/code/wt/` (`../wt` from the superproject root). A task's tree belongs to the repository
-the task changes (the superproject, a submodule or `kb`); the example below changes the superproject. `../wt` and `../kb` are
+Trees live in one place, `<workspace>/code/wt/` (`../wt` from the superproject root, the `worktree.root` setting). A tree is a
+detached checkout of the superproject with its submodules checked out, created by the `WorktreeCreate` hook in
+`.claude/settings.json` when the coordinator starts a worker with `isolation: "worktree"`, and landed and removed by
+`tools/syn/syn worktree-land` and `worktree-sweep`. One tree always covers the whole superproject, so a task that changes a
+module and the superproject is one task. Work in `kb` needs no tree: it is its own repository, edited in place. `../wt` and `../kb` are
 outside the project, so give Claude Code access once per session: `/add-dir ../wt` and `/add-dir ../kb` (or start it with
 `claude --add-dir ../wt ../kb`). Without it, expect a permission prompt naming the subagent when a worker touches its tree; if
 it is declined or cannot be asked, the call fails with a permission error and the worker replies `blocked`.
 
-Without an agent that can run background subagents, run each worker yourself: open one agent session per worktree (in that
-directory), paste the same worker prompt, and bring the reply back to the coordinator session.
+**An agent without these hooks** (not Claude Code): create a tree yourself with
+`git worktree add --detach ../wt/t1 <main branch>`, start the worker inside it, and land it by hand: `git -C ../wt/t1 rebase
+<main branch>`, then `git merge --ff-only <that commit>` in the main tree, `git worktree remove` afterwards. Without an agent
+that can run background subagents at all, run each worker yourself: one agent session per worktree, the same worker prompt,
+and bring the reply back to the coordinator session.
 
 ## Set up
 
-0. **Commit the kit files first** (QUICKSTART step 1, which also makes the layout) so that worktrees cut from `main` contain
+0. **Commit the kit files first** (QUICKSTART step 1, which also makes the layout) so that worktrees cut from the main branch contain
    `AGENTS.md`, the `kb` link and the rest:
    `git add AGENTS.md CLAUDE.md .gitignore .gitattributes kb docs tools scripts .claude .syn && git commit -m "Add ai-dev-kit"`
    Never commit `tools/syn/.syn-cache/` (a downloaded cache; `.gitignore` excludes it, so do not copy it over).
 1. **Link the skills** (skip if QUICKSTART step 6 already linked all of `kb/skills/`):
    `mkdir -p .claude/skills && ln -s ../../kb/skills/coordinate .claude/skills/coordinate`
    `ln -s ../../kb/skills/handover .claude/skills/handover`
-2. **Create the plan from the template:** `cd kb/plans && cp coordinator-plan.template.md coordinator-plan.md && cd ../..`, then open the new file and **delete the `EXAMPLE` row (keep the table header) and the `EXAMPLE` open item**. The `## Open items` checklist is the standing list of follow-ups; the coordinator edits it in place and asks you about the ones that need a decision, in one question, at the start of each session.
+2. **Create the plan from the template:** `cd kb/plans && cp coordinator-plan.template.md coordinator-plan.md && cd ../..`, then open the new file and **delete the `EXAMPLE` row (keep the table header) and the `EXAMPLE` open item**; `tools/syn/syn coord-check-plan` then reports any defect in the plan (the template itself passes it, with two warnings about objective files you do not have). The `## Open items` checklist is the standing list of follow-ups; the coordinator edits it in place and asks you about the ones that need a decision, in one question, at the start of each session.
 3. **Commit both** so the main tree is clean: `git -C kb add plans/coordinator-plan.md && git -C kb commit -m "Add coordinator plan" && git add .claude/skills/coordinate .claude/skills/handover && git commit -m "Link coordinator skills"` (skip the second commit if the links are already committed)
 4. **Start your agent in the main tree,** give it access (`/add-dir ../wt`, `/add-dir ../kb`), and run `/coordinate` followed by one quoted line per task. Say which files each task touches in the line (as below); if you leave it out, the coordinator infers it from the goal and asks when unsure.
 
@@ -62,43 +68,34 @@ In a scratch repository set up as above, start a session and type:
 /coordinate "Add five terms, one per line. Touches: docs/glossary.md. Verify: test -s docs/glossary.md" "Add three questions. Touches: docs/faq.md. Verify: test -s docs/faq.md"
 ```
 
-The coordinator adds two rows. The files differ, so the tasks are independent. Table before:
+The coordinator adds two rows (`coord-add-entry`). The files differ, so the tasks are independent. Table before:
 
 | id | goal | touches | blocked-by | tree | status | sha | verify | next action |
 |---|---|---|---|---|---|---|---|---|
 | T1 | Glossary, five terms | `docs/glossary.md` | | | ready | | `test -s docs/glossary.md` | dispatch |
 | T2 | FAQ, three questions | `docs/faq.md` | | | ready | | `test -s docs/faq.md` | dispatch |
 
-The coordinator creates the trees (you could run these yourself):
-
-```
-git worktree add -b t1 ../wt/t1 main
-git worktree add -b t2 ../wt/t2 main
-```
-
-It then starts two background subagents in one message, each with the
-[worker prompt](../kb/skills/coordinate/prompts.md#worker) taken whole and filled in. For T1:
+The coordinator ranks them (`coord-next`) and starts two background subagents in one message, each with
+`isolation: "worktree"` and the [worker prompt](../kb/skills/coordinate/prompts.md#worker) taken whole and filled in; the hook
+creates a tree for each under `../wt`. For T1:
 
 | Field | Value |
 |---|---|
-| `<branch>` | `t1` |
-| `<absolute tree path>` | the full path of `../wt/t1` |
 | `<id>` and goal | `T1`: add `docs/glossary.md` with five terms, one per line |
 | `<files>` | `docs/glossary.md` |
 | `<command>` | `test -s docs/glossary.md` |
 
-Each worker replies with `status: done`, a SHA, its path and the verify evidence. `test -s` prints nothing, so here that is
+Each worker replies with `status: done`, a SHA, its tree path and the verify evidence. `test -s` prints nothing, so here that is
 the command and its exit code (`test -s docs/glossary.md`: exit 0); a command that prints a result line has it quoted
-exactly. A bare "verify: pass" is bounced back to the worker. The coordinator lands them one at a time:
+exactly. A bare "verify: pass" is bounced back to the worker. The coordinator lands them one at a time (`worktree-land` takes the Maven
+result line; a change with nothing to build, like this one, is landed with `--no-verify-claim` and a reason):
 
 ```
-git -C ../wt/t1 rebase main
-git merge --ff-only t1
-git -C ../wt/t2 rebase main
-git merge --ff-only t2
+tools/syn/syn worktree-land ../wt/<tree-1> --no-verify-claim "docs-only, checked with test -s"
+tools/syn/syn worktree-land ../wt/<tree-2> --no-verify-claim "docs-only, checked with test -s"
 ```
 
-T2's rebase picks up T1's commit; the files do not overlap, so it succeeds. A verifier agent (the skill's verifier prompt) then runs
+T2's rebase (inside `worktree-land`) picks up T1's commit; the files do not overlap, so it succeeds. A verifier agent (the skill's verifier prompt) then runs
 each verify command on the main tree and replies with at most three lines per module: pass or fail, the test count and any
 failing test names.
 
@@ -110,18 +107,16 @@ repo: pass, 1 check, no failures
 
 The `repo:` line is the coordinator's extra check that the kit's own rules still hold after landing
 (`tools/syn/syn script-check-conventions`). It is a convention, not a requirement.
-The coordinator marks both rows `landed`, cleans up, and commits the plan:
+The coordinator then closes both rows, cleans up and commits the plan:
 
 ```
-git worktree remove ../wt/t1
-git branch -d t1
-git worktree remove ../wt/t2
-git branch -d t2
-git -C kb add plans/coordinator-plan.md
-git -C kb commit -m "Coordinator: T1, T2 landed"
+tools/syn/syn coord-close-row T1 --apply --commit-kb
+tools/syn/syn coord-close-row T2 --apply --commit-kb
+tools/syn/syn coord-round-end
 ```
 
-Table after (`<sha>` is what `git log --oneline -1` shows on main right after that task's merge; a rebase changes the worker's SHA, so do not copy the one from its reply):
+Before the close, the table reads (`<sha>` is the commit on the main branch after that task's landing; a rebase changes the
+worker's SHA, so do not copy the one from its reply). A closed row leaves the table:
 
 | id | goal | touches | blocked-by | tree | status | sha | verify | next action |
 |---|---|---|---|---|---|---|---|---|
@@ -130,8 +125,8 @@ Table after (`<sha>` is what `git log --oneline -1` shows on main right after th
 
 ## Hard rules
 
-- Only the coordinator touches the main tree. Workers commit on their own branch and never land or push.
-- Land one task at a time, fast-forward only. A rebase conflict means: `git -C ../wt/t<n> rebase --abort`, mark the row
+- Only the coordinator touches the main tree. Workers commit in their own tree and never land or push.
+- Land one task at a time, fast-forward only. A `worktree-land` that refuses or hits a conflict changes nothing: mark the row
   `done-unlanded`, and make the conflict a follow-up task.
 - Tasks that touch the same files run one after another; all other ready tasks are dispatched together. A task that does not
   fit the worker limit (for example about 120k tokens of context) is split.
@@ -158,13 +153,13 @@ Table after (`<sha>` is what `git log --oneline -1` shows on main right after th
 - **Spend.** A context limit does not bound total spend. You can set a session budget at the top of the plan.
 - **Plan size.** The plan is re-read at every start, so keep it small (for example about 40 KB at most): finished items are
   closed to a dated archive file as they finish, and each item stays about 300 characters.
-- **Decisions.** Reversible choices taken without asking go to `coordinator-decisions.md` in `kb/plans`, which outlives the rows.
+- **Decisions.** Reversible choices taken without asking are written with `coord-log-decision`, and outlive the rows.
 - **Hooks.** A hook block names its own remedy; the usual one is the whole-file read guard, answered by grep or a ranged read.
 - **Collisions.** Besides files, parallel trees share anything outside the checkout: ports, container names, a shared build
   cache. Run those tasks one at a time. Installing a shared library changes what other trees resolve: give each tree its own
   package cache, or run such a task alone.
-- **Leftovers.** `git worktree list` should show only the main tree when a round ends cleanly. Landed, clean trees are
-  removed without asking; any other tree is saved first (stash, branch kept) before it is dropped, and kept if that fails.
+- **Leftovers.** `git worktree list` should show only the main tree when a round ends cleanly. `worktree-sweep --apply` removes
+  landed, clean trees without asking and archives any other tree before it removes it.
 
 ## Verify
 

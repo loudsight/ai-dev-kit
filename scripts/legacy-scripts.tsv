@@ -2,10 +2,11 @@
 # The file count, line total and inline-interpreter count may only fall.
 # 2026-10-11 baseline: 5 files, 124 lines, 0 inline
 # 2026-12-08 RAISED to 5 files, 130 lines, 0 inline: The syn launcher, one of the existing shell scripts, gained lines to pass a Windows-style classpath to Java under Git Bash, and has to stay shell because it is what starts Java.
+# 2026-12-10 RAISED to 5 files, 131 lines, 0 inline: The syn launcher gained one line, a rebuild when pom.xml is newer than the cache (syn 0.0.5), and has to stay shell because it is what starts Java.
 inline-interpreter-calls	0
 path	lines	category
 .claude/hooks/bulk-read-guard.sh	58	unclassified
 scripts/git-hooks/install.sh	10	unclassified
 scripts/git-hooks/pre-commit	24	unclassified
 scripts/myEnv.sh	17	unclassified
-tools/syn/syn	21	unclassified
+tools/syn/syn	22	unclassified

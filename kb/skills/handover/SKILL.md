@@ -26,7 +26,7 @@ indicator, or a spent session budget). Measure, do not guess: check actual conte
    | Worker committed and replied | Done: land per the coordinate Round if the report quotes a passing verify line |
    | Verifier mid-build | Wait (read-only, short) |
    | Push agent | Wait until it reports; never interrupt a push |
-   | Deploy running | **Never stop.** Wait for the post-deploy verdict; record the run id and log path; have an agent summarise the log |
+   | Deploy running | **Never stop.** Wait for its verdict; have an agent summarise its log and record where it is |
    | Anything writing to a shared environment's data or a remote host | Wait |
    | Long worker not near done | Ask the user: wait, message it to reach a clean commit point and report, or stop it and record its tree and last commit as unlanded |
 
@@ -58,7 +58,7 @@ indicator, or a spent session budget). Measure, do not guess: check actual conte
 - <id> — tree: <path> — last commit: <sha> (<repo>)
   done: <what is committed>
   undone: <what is left>
-  verified: <named evidence: module and its verify result, post-deploy verdict, ...> | unproven: <claim, why>
+  verified: <named evidence: module and its verify result, a deploy's own check, ...> | unproven: <claim, why>
   first action: <exact safe first step for the next coordinator>
 ```
 
@@ -69,11 +69,10 @@ indicator, or a spent session budget). Measure, do not guess: check actual conte
 - Each in-flight entry and each `next session:` line becomes a `ready` row in the first dispatch, not a note.
 - Once acted on, delete this file; anything left over becomes an Open item.
 - The live-agent list is empty in a new session: the old agents are gone, and a message cannot cross sessions.
-- A stopped worker's tree is resumed by dispatching a **new** worker whose prompt names the tree path and last SHA and says
-  "continue in that tree" (or discard and redo: the user's choice). Never assume the old agent lives.
-- Interrupted deploy: first have an agent read the run's summarised log, the current container or service state and whether
-  a deploy lock is still held. Never re-run the deploy until the post-deploy verdict is known; a rollback needs the user's
-  go.
+- A stopped worker's tree is resumed by dispatching a **new** worker (without `isolation: "worktree"`) whose prompt names the
+  tree path and last SHA and says "continue in that tree" (or discard and redo: the user's choice). Never assume the old agent lives.
+- Interrupted deploy: first have an agent read the run's log and the current state of what was being deployed. Never re-run
+  the deploy until its verdict is known; a rollback needs the user's go.
 - Landed-but-unverified row: dispatch the main-tree verifier before anything else.
 - Unpushed commits: list them; push only when asked.
 - Waiting-on-user questions: ask them at the start, in one call.

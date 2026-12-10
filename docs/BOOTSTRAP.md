@@ -53,8 +53,8 @@ Maven 3.9); Windows 11 and newer toolchains are **[unverified]**.
    `scripts/`, `docs/`, `.claude/`, `.syn/`, `.gitattributes` and your merged `.gitignore` entries into the target. Do not copy `.git/`,
    `tools/syn/.syn-cache/`, `.github/`, `.public-repo` or `.public-allowlist`.
 4. Make the layout with the commands in [QUICKSTART.md](QUICKSTART.md) step 1: `kb` moves to its own repository beside the
-   project and is linked back, `wt/` is created with its own `kb` link, and components become submodules. If `../kb` or `../wt`
-   already exists, stop and ask. Then `test -f kb/README.md && test -f ../wt/kb/README.md` exits 0.
+   project and is linked back, and components become submodules. If `../kb` already exists, stop and ask. Then
+   `test -f kb/README.md` exits 0.
 5. Line endings (Windows): `grep -c $'\r' tools/syn/syn scripts/git-hooks/pre-commit .claude/hooks/bulk-read-guard.sh` must print 0 for
    each. If not, re-check out after fixing `.gitattributes`: `git rm --cached -r . && git reset --hard`.
 
@@ -113,13 +113,14 @@ stays exactly `@AGENTS.md`.
 
 ## 7. Optional: the coordinator
 
-Only if the owner says yes. See [`COORDINATOR.md`](COORDINATOR.md). Needs the commit from step 9 (worktrees cut from main must contain
+Only if the owner says yes. See [`COORDINATOR.md`](COORDINATOR.md). Needs the commit from step 9 (worktrees are cut from the main branch, `worktree.branch` in `.syn/config.properties`, and must contain
 `kb/` and `AGENTS.md`), git 2.17 or later, and an agent that can start background subagents. Copy
 `kb/plans/coordinator-plan.template.md` to `coordinator-plan.md` and delete the `EXAMPLE` row and `EXAMPLE` open item. Link both
-the `coordinate` and `handover` skills (step 6). Worktrees live in `<workspace>/code/wt/` ([LAYOUT.md](LAYOUT.md)); Claude Code
-needs `/add-dir ../wt` and `/add-dir ../kb` once per session. The kit's `syn` has no `worktree-*` commands, so landing is plain
-git: `git -C <tree> rebase main`, then `git -C <repo> merge --ff-only <branch>`; on a conflict `git -C <tree> rebase --abort`,
-mark the row `done-unlanded` and make it a follow-up task. On
+the `coordinate` and `handover` skills (step 6). Worktrees live in `<workspace>/code/wt/` ([LAYOUT.md](LAYOUT.md)), created and
+removed by the `WorktreeCreate` and `WorktreeRemove` hooks in `.claude/settings.json` and landed with `tools/syn/syn worktree-land`
+and `worktree-sweep`; Claude Code needs `/add-dir ../wt` and `/add-dir ../kb` once per session. On a landing conflict
+`worktree-land` changes nothing: mark the row `done-unlanded` and make it a follow-up task. Agents without these hooks:
+[COORDINATOR.md](COORDINATOR.md). On
 Windows a build in a linked worktree may need `-Dmaven.gitcommitid.skip=true` if it uses the git-commit-id plugin. **[unverified]**
 
 ## 8. Checks (run all; report PASS or FAIL with the actual output; claim PASS only for what ran)
@@ -139,7 +140,8 @@ Windows a build in a linked worktree may need `-Dmaven.gitcommitid.skip=true` if
 | 11 | Skills linked or copied; plan inbox linked | one entry per kb skill; a file written to `~/.claude/plans` appears in `kb/plans/inbox/` |
 | 12 | Start the agent; ask "which command finds dead links in the knowledge base?" | it uses `tools/syn/syn catalog`; then ask for a short plan: it lands in `kb/plans/inbox/` |
 | 13 | `git status --short` and `git -C kb status --short` after the commit | clean |
-| 14 | `readlink kb`; `readlink ../wt/kb` | `../kb` both |
+| 14 | `readlink kb` | `../kb` |
+| 15 | `tools/syn/syn coord-check-plan kb/plans/coordinator-plan.template.md` | exit 0 (two warnings about objective files you may not have) |
 
 ## 9. Commit
 
@@ -149,7 +151,6 @@ ask how changes get in.
 
 ## What this kit does not do
 
-Its `syn` carries ten commands (`catalog`, `kb-check-links`, `publish-check-private`, `publish-install-hooks`, `script-check-ceiling`,
-`script-check-conventions`, `script-create-scaffold`, `script-list-catalog`, `session-inspect-transcript`, `session-list-open`). It has no
-code index, no worktree helpers, no push-branch guard and no deploy commands; add those as your own `syn` commands when you need them
+Its `syn` carries the generic commands: `catalog`, `kb-check-links`, `publish-*`, `script-*`, `session-*`, the `worktree-*` and
+`coord-*` commands (`tools/syn/syn catalog` lists them all). It has no code index, no push-branch guard and no deploy commands; add those as your own `syn` commands when you need them
 ([the plugin guide](https://github.com/loudsight/dev-toolbox/blob/master/docs/PLUGIN_SPI.md)). It installs no software and holds no secrets.
