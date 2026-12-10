@@ -1,8 +1,6 @@
 #!/bin/sh
-#
-# The syn launcher: copy this file next to pom.xml as `syn` and make it executable. The first run asks Maven to lay syn out in
-# .syn-cache (delete that directory to pick up a new plugin; a pom.xml newer than the cache rebuilds it). Maven only warns on a bad checksum by default; this
-# fails the download instead. SYN_MAVEN_ARGS adds Maven arguments, e.g. -o.
+# The syn launcher: keep it next to pom.xml, executable. The first run has Maven lay syn out in .syn-cache (delete that to
+# pick up a new plugin; a pom.xml newer than the cache rebuilds it), failing on a bad checksum. SYN_MAVEN_ARGS adds Maven arguments, e.g. -o.
 dir=$(cd "$(dirname "$0")" && pwd)
 cache=$dir/.syn-cache
 if [ ! -d "$cache/lib" ] || [ "$dir/pom.xml" -nt "$cache/lib" ]; then
@@ -13,8 +11,7 @@ if [ ! -d "$cache/lib" ] || [ "$dir/pom.xml" -nt "$cache/lib" ]; then
 fi
 REPO_ROOT=${REPO_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}
 export REPO_ROOT
-# git bash converts a POSIX-looking argument to a Windows path for java.exe, except one that contains a wildcard, so the classpath
-# below would reach java as /c/... and match no jar. Give java the drive-letter form there (MSYS_NO_PATHCONV does not help).
+# git bash leaves a wildcard path unconverted for java.exe, so give java the drive-letter form there (see docs/QUICKSTART.md).
 case $(uname -s) in
     MINGW*|MSYS*|CYGWIN*) classpath="$(cygpath -m "$cache")/lib/*" ;;
     *) classpath="$cache/lib/*" ;;

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  The syn launcher: Maven resolves syn and its plugins from Maven Central into .syn-cache, and `syn` (copied from syn.tmpl) runs it.
+  The syn launcher: Maven resolves syn and its plugins from Maven Central into .syn-cache, and the `syn` script beside this file runs it.
   Nothing here is built into your product. Edit the plugin list below to add your own commands; see README.md.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
