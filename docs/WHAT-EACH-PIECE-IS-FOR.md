@@ -12,7 +12,8 @@ past a limit; what does not fit goes in `kb/` with a link. *Cost:* you must keep
 
 *Failure:* an agent learns something expensive, and it vanishes with the session or lands in a plan that is later deleted. The
 filing table gives every kind of finding one home, and "relocate before you delete" stops a sweep destroying it. Agent
-auto-memory is switched off in `.claude/settings.json` so there is one memory, in the repository, reviewed like code.
+auto-memory is switched off in `.claude/settings.json` so there is one memory, in the `kb` repository ([layout](LAYOUT.md)),
+reviewed like code.
 *Cost:* writing and dating notes.
 
 ## `kb/skills/`: reusable prompts
@@ -31,7 +32,7 @@ background worker, lands results one at a time, and ends the session when contex
 
 *Failure:* a coordinator session is ended mid-push, mid-deploy or with workers still running, and the next session trusts a
 stale summary. The handover skill stops intake, waits for each live agent to reach a safe-to-pause state, reconciles trees and
-pushes, and writes a state-only handover with per-item resume instructions that the next session re-checks before acting.
+unpushed commits, and writes a state-only handover with per-item resume instructions that the next session re-checks before acting.
 *Cost:* a few minutes of waiting and one extra file in `kb/plans`.
 
 ## `tools/syn/`: the task CLI
@@ -41,7 +42,7 @@ purpose, search keywords and a **tier** (`read-only`, `local-mutate`, `remote-mu
 let an agent run an irreversible one. `syn catalog <term>` finds it cheaply. `script-check-conventions` fails a command with a
 poor name, no "use when" purpose or no keywords, so the catalog stays searchable. `script-check-ceiling` caps shell and Python
 files and lets the cap only shrink, so new repeatable work goes into commands. *Cost:* Java 25 and Maven on the machine;
-commands are Java (see `ADAPT-TO-YOUR-STACK.md`).
+commands are Java.
 
 ## `scripts/git-hooks/`
 
@@ -53,6 +54,17 @@ repository but must be installed once per clone.
 *Failure:* an agent reads a 4,000-line file whole and spends its context on it. The hook (needs `jq`) refuses a whole-file `Read`,
 `cat` or `less` over 400 lines and says to read a range, grep, or delegate. Tune `THRESHOLD_LINES` and `EXEMPT_PATTERNS` in the
 script. It fails open: with no `jq`, or any doubt, it lets the call through.
+
+## `.claude/agents/worker-lean.md`
+
+*Failure:* every background worker is offered every tool, and a worker that lacks one quietly swaps in a weaker check. This
+agent lists only the tools a code task usually needs, and must reply `blocked` when a step needs another. *Cost:* the caller
+sends such tasks to a general agent.
+
+## [Command guards](COMMAND-GUARDS.md) (an example, not switched on)
+
+*Failure:* a rule written in `AGENTS.md` ("never `git add -A`") is forgotten in a long session. The example denies or asks
+before such commands. *Cost:* you maintain the patterns; they match command text and are not a security boundary.
 
 ## `scripts/myEnv.sh`
 

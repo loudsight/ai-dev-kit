@@ -1,9 +1,28 @@
 # Quickstart
 
-Needs: Java 25 and Maven on `PATH`, git, and (for the file-size guard) `jq`.
+Needs: Java 25 and Maven on `PATH`, git, and (for the file-size guard) `jq`. The kit assumes one [layout](LAYOUT.md); step 1
+creates it.
 
 1. **Create your repository from this template,** or copy these files into an existing repository: `AGENTS.md`, `CLAUDE.md`,
-   `kb/`, `tools/syn/`, `scripts/`, `.claude/`, `.syn/`.
+   `kb/`, `tools/syn/`, `scripts/`, `.claude/`, `.syn/`, `.gitattributes` and `.gitignore` (if you already have one, add its
+   lines to yours), and `docs/`.
+
+   Then make the layout. With the project at `<workspace>/code/<project>` and no `<workspace>/code/kb` yet, run from
+   the project root (macOS and Linux):
+
+   ```
+   git rm -r -q --cached --ignore-unmatch kb
+   mv kb ../kb
+   git -C ../kb init
+   git -C ../kb add README.md architecture decisions explorations issues plans recipes skills
+   git -C ../kb commit -m "Start kb"
+   ln -s ../kb kb
+   git add kb
+   ```
+
+   Add each component as a submodule (`git submodule add <url> <module>`) and list it in a root `pom.xml` of `pom` packaging.
+   Commit the project. Give `kb` a remote of its own when you share it; on another machine clone it as `../kb` beside a
+   `git clone --recurse-submodules` of the project (`kb` is the committed link).
 2. **Run `tools/syn/syn catalog`.** The first run has Maven fetch `syn` and its generic commands from Maven Central into
    `tools/syn/.syn-cache/` (a few seconds; a mismatched download fails instead of warning). Ignore `.syn-cache/` in git (the
    `.gitignore` here does).
@@ -16,7 +35,8 @@ Needs: Java 25 and Maven on `PATH`, git, and (for the file-size guard) `jq`.
    index of commands and scripts (`script-check-conventions` fails when it is stale). Both read git's file list, so `git add`
    your files first.
 5. **Edit `AGENTS.md`:** fill in the build and verify commands and the local-tooling notes, and delete what does not fit. Keep it
-   under 12,000 characters; `tools/syn/syn script-check-conventions` checks.
+   under 12,000 characters; `tools/syn/syn script-check-conventions` checks. Tune `.syn/config.properties` too (instruction file
+   name and size cap, ceiling manifest, the directories the catalog scans) and the bulk-read guard's threshold.
 6. **Give your agent the skills.** Claude Code reads skills from `.claude/skills/`:
    `mkdir -p .claude/skills && for d in kb/skills/*/; do ln -s "../../$d" ".claude/skills/$(basename "$d")"; done`.
 7. **Send plan-mode output to the inbox.** Claude Code writes plans to `~/.claude/plans`; point it at the inbox so plans become
@@ -47,7 +67,7 @@ Treat the rest as what to expect, and tell us where it differs. Claude Code on W
   `scripts/myEnv.sh` at them with git bash paths (`/c/tools/jdk-25`), or delete the file if `PATH` already has them. `mvn` is a `.cmd`
   file; git bash runs it by that name.
 - **`jq`** is not in git bash. Install it (for example `winget install jqlang.jq`). Without it the bulk-read guard lets every read through.
-- **Symlinks (steps 6 and 7).** `ln -s` in git bash copies the target unless Windows Developer Mode is on and `MSYS=winsymlinks:nativestrict` is
+- **Symlinks (steps 1, 6 and 7).** The `kb` links of step 1 need real symlinks or junctions (**unverified** on Windows). `ln -s` in git bash copies the target unless Windows Developer Mode is on and `MSYS=winsymlinks:nativestrict` is
   exported (and `git config core.symlinks true` before cloning). A copy of `kb/skills` goes stale; a copy of the plans inbox would
   silently catch plans in the wrong place. For the plans inbox, a directory junction needs no elevation:
   `cmd //c mklink //J "%USERPROFILE%\.claude\plans" "<repo path>\kb\plans\inbox"`.
@@ -63,7 +83,8 @@ Treat the rest as what to expect, and tell us where it differs. Claude Code on W
 
 ## Adding your first command
 
-When you repeat a task for the second time, `tools/syn/syn script-create-scaffold <area-verb-object> --plugin <name>`, and see
+When you repeat a task for the second time, `tools/syn/syn script-create-scaffold <area-verb-object> --plugin <name>`. A command is a
+Java class implementing the `syn-spi` interface; see
 [the plugin guide](https://github.com/loudsight/dev-toolbox/blob/master/docs/PLUGIN_SPI.md) for the contract and an example.
 
 ## If your repository is public
