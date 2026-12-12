@@ -17,11 +17,6 @@ name. This directory is all a repository needs to use it. Nothing here becomes p
    (`session-list-open`). `plugins.dir` moves the plugin directory. Any key can be overridden for one run with
    `-Dsyn.<key>=...`.
 
-   **Opt-in publishing block (syn 0.0.4):** `publish-check-private` and its hooks no longer refuse commits or pushes by time of
-   day. To block certain times on a public repository, set the `publish.block-*` keys (see the `publish-install-hooks` and
-   `publish-check-private` class comments in `syn-plugin-kit` for the exact names and formats) in the `.syn/config.properties` of
-   the repository that owns the schedule. Without those keys nothing is blocked. This kit sets none.
-
 ## Which repository a command works on
 
 The one you are in, not the one that holds the launcher (as with `git`): the launcher takes the git top level of the current
