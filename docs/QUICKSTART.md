@@ -87,6 +87,20 @@ When you repeat a task for the second time, `tools/syn/syn script-create-scaffol
 Java class implementing the `syn-spi` interface; see
 [the plugin guide](https://github.com/loudsight/dev-toolbox/blob/master/docs/PLUGIN_SPI.md) for the contract and an example.
 
+The scaffold writes into a Maven module that already exists, `plugins/<name>/` by default (`scaffold.plugin-dir`). For the first
+command of a plugin, here `app`:
+
+1. Create `plugins/app/pom.xml`: a jar (`com.example:app:1.0.0`) with `maven.compiler.release` 25 and three `provided`
+   dependencies, `com.loudsight:syn-spi` and `com.loudsight:syn-core` (both at the `syn.version` of `tools/syn/pom.xml`) and
+   `info.picocli:picocli:4.7.7`.
+2. `tools/syn/syn script-create-scaffold app-thing-check --plugin app`, then fill in its description and keywords.
+3. `mvn install -f plugins/app/pom.xml`.
+4. In `tools/syn/pom.xml`, turn the commented "Your own commands" block into an `<execution>` for `com.example:app:1.0.0`, with
+   output directory `${syn.home}/plugins/app/current/libs`.
+5. `rm -rf tools/syn/.syn-cache`, `tools/syn/syn catalog thing`, then `tools/syn/syn script-list-catalog --markdown`.
+
+The launcher now needs that jar: on a new machine run step 3 before the first `syn` command (the pre-commit hook runs `syn` too).
+
 ## If your repository is public
 
 `tools/syn/syn publish-install-hooks --help`. It installs hooks and a CI workflow that fail a commit or push containing a private
