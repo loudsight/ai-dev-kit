@@ -135,7 +135,7 @@ Windows a build in a linked worktree may need `-Dmaven.gitcommitid.skip=true` if
 | 6 | `git config --get core.hooksPath` | `scripts/git-hooks` |
 | 7 | `cat CLAUDE.md` | `@AGENTS.md` |
 | 8 | `git check-ignore tools/syn/.syn-cache` | prints the path |
-| 9 | Commit a new shell script | rejected by the ceiling check; `script-check-ceiling --raise "test"` then lets it through. Undo the test commit |
+| 9 | `git add` a new two-line shell script at the repository root (not under `scripts/`, which also needs a command header), then commit it | rejected by the ceiling check; `script-check-ceiling --raise "test"` then lets it through. Undo the test commit and restore `scripts/legacy-scripts.tsv` |
 | 10 | Pipe a Read request for a 500-line file into `bash .claude/hooks/bulk-read-guard.sh` | denied; with `jq` off `PATH` it fails open (note it) |
 | 11 | Skills linked or copied; plan inbox linked | one entry per kb skill; a file written to `~/.claude/plans` appears in `kb/plans/inbox/` |
 | 12 | Start the agent; ask "which command finds dead links in the knowledge base?" | it uses `tools/syn/syn catalog`; then ask for a short plan: it lands in `kb/plans/inbox/` |

@@ -1,3 +1,10 @@
 .syn-cache/
+# syn's usage counters: rewritten by every command, so a tracked copy leaves each tree dirty and worktree-land refuses it
+.syn/usage.tsv
+.syn/usage.tsv.compacting
+.syn/usage-summary.tsv
+.syn/usage-summary.tsv.tmp
+# Maven build output
+target/
 .claude/settings.local.json
 .DS_Store
