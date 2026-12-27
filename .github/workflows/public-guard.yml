@@ -44,7 +44,7 @@ jobs:
 
       - name: Install syn from Maven Central (pinned, checksums verified)
         env:
-          SYN_VERSION: '0.0.7'
+          SYN_VERSION: '0.0.8'
         run: |
           set -eu
           home="$RUNNER_TEMP/syn"
