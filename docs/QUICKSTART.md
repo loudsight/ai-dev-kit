@@ -39,6 +39,7 @@ creates it.
    name and size cap, ceiling manifest, the directories the catalog scans) and the bulk-read guard's threshold.
 6. **Give your agent the skills.** Claude Code reads skills from `.claude/skills/`:
    `mkdir -p .claude/skills && for d in kb/skills/*/; do ln -s "../../$d" ".claude/skills/$(basename "$d")"; done`.
+   Commit the links (`git add .claude/skills && git commit -m "Link skills"`), so that other clones and task worktrees have them.
 7. **Send plan-mode output to the inbox.** Claude Code writes plans to `~/.claude/plans`; point it at the inbox so plans become
    files in your repository. An existing `~/.claude/plans` is moved aside first, not deleted (`ln -s` onto a directory nests the
    link inside it):

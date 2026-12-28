@@ -22,7 +22,7 @@ forward to that branch with no merge commit. Row statuses: `ready` (can be dispa
 Needs: git 2.17 or later, an agent that can start background subagents (Claude Code does), a test or check command per
 task, and the kit's [layout](LAYOUT.md), created by [QUICKSTART.md](QUICKSTART.md) step 1 (copy `docs/` too: the skill and
 template name it). Link the skills as in step 6 (`coordinate` and `handover`). Java 25 and Maven run `syn` and the build.
-The main branch is `worktree.branch` in `.syn/config.properties` (`main` in this kit; change it to your branch's name).
+The main branch is `worktree.branch` in `.syn/config.properties` (`master` in this kit; if yours differs, change it in setup step 0, or creating a tree fails with `invalid reference`).
 
 The kit also ships [`.claude/agents/worker-lean.md`](../.claude/agents/worker-lean.md), the default agent for workers and
 verifiers: a short tool list, with no browser, skill, connector or subagent. Use a general agent only when a task needs one of
@@ -50,7 +50,8 @@ and bring the reply back to the coordinator session.
 ## Set up
 
 0. **Commit the kit files first** (QUICKSTART step 1, which also makes the layout) so that worktrees cut from the main branch contain
-   `AGENTS.md`, the `kb` link and the rest:
+   `AGENTS.md`, the `kb` link and the rest. Before committing, set `worktree.branch` in `.syn/config.properties` to what
+   `git branch --show-current` prints:
    `git add AGENTS.md CLAUDE.md .gitignore .gitattributes kb docs tools scripts .claude .syn && git commit -m "Add ai-dev-kit"`
    Never commit `tools/syn/.syn-cache/` (a downloaded cache; `.gitignore` excludes it, so do not copy it over).
 1. **Link the skills** (skip if QUICKSTART step 6 already linked all of `kb/skills/`):
