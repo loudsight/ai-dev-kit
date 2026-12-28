@@ -113,7 +113,8 @@ stays exactly `@AGENTS.md`.
 
 ## 7. Optional: the coordinator
 
-Only if the owner says yes. See [`COORDINATOR.md`](COORDINATOR.md). Needs the commit from step 9 (worktrees are cut from the main branch, `worktree.branch` in `.syn/config.properties`, and must contain
+Only if the owner says yes. See [`COORDINATOR.md`](COORDINATOR.md). Set `worktree.branch` in `.syn/config.properties` to what
+`git branch --show-current` prints, and commit it: a tree cannot be cut from a branch that does not exist. Needs the commit from step 9 (worktrees are cut from the main branch, `worktree.branch` in `.syn/config.properties`, and must contain
 `kb/` and `AGENTS.md`), git 2.17 or later, and an agent that can start background subagents. Copy
 `kb/plans/coordinator-plan.template.md` to `coordinator-plan.md` and delete the `EXAMPLE` row and `EXAMPLE` open item. Link both
 the `coordinate` and `handover` skills (step 6). Worktrees live in `<workspace>/code/wt/` ([LAYOUT.md](LAYOUT.md)), created and
@@ -136,7 +137,7 @@ Windows a build in a linked worktree may need `-Dmaven.gitcommitid.skip=true` if
 | 7 | `cat CLAUDE.md` | `@AGENTS.md` |
 | 8 | `git check-ignore tools/syn/.syn-cache` | prints the path |
 | 9 | `git add` a new two-line shell script at the repository root (not under `scripts/`, which also needs a command header), then commit it | rejected by the ceiling check; `script-check-ceiling --raise "test"` then lets it through. Undo the test commit and restore `scripts/legacy-scripts.tsv` |
-| 10 | Pipe a Read request for a 500-line file into `bash .claude/hooks/bulk-read-guard.sh` | denied; with `jq` off `PATH` it fails open (note it) |
+| 10 | Pipe `{"tool_name":"Read","tool_input":{"file_path":"<absolute path of a 500-line file>"}}` into `bash .claude/hooks/bulk-read-guard.sh` | denied; with `jq` off `PATH` it fails open (note it) |
 | 11 | Skills linked or copied; plan inbox linked | one entry per kb skill; a file written to `~/.claude/plans` appears in `kb/plans/inbox/` |
 | 12 | Start the agent; ask "which command finds dead links in the knowledge base?" | it uses `tools/syn/syn catalog`; then ask for a short plan: it lands in `kb/plans/inbox/` |
 | 13 | `git status --short` and `git -C kb status --short` after the commit | clean |
