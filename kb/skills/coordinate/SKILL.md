@@ -49,8 +49,8 @@ Do not stop while a box is unticked:
 
 - [ ] Every item and row verified finished in this session is closed, and you read the closing commit.
 - [ ] `tools/syn/syn worktree-sweep --apply` has run (it removes idle landed clean trees and archives unlanded or dirty ones).
-- [ ] `tools/syn/syn coord-round-end` has run: it sweeps, checks the plan, lists unreported decisions and commits the plan files.
-  If the session is ending with work left, the handover skill has run.
+- [ ] `tools/syn/syn coord-round-end --no-push` has run: it sweeps, checks the plan, lists unreported decisions and commits the
+  plan files. Without `--no-push` it also pushes `kb`: omit the flag only when the user asked for pushes. If the session is ending with work left, the handover skill has run.
 - [ ] New entries in the decision log are listed in the report (`tools/syn/syn coord-log-decision --show-new --mark`).
 - [ ] Every item waiting on the user has been put to them in one ask-the-user call.
 
@@ -176,8 +176,10 @@ worker replies `blocked` and must not work in the main tree instead.
 
 ## Round
 
-1. **Intake.** Add each new task with `tools/syn/syn coord-add-entry T-<name> --goal ... --modules ... --verify ... --apply`
-   (a dry run without `--apply`). Ask only when a goal or verify command is unclear.
+1. **Intake.** Add each new task with
+   `tools/syn/syn coord-add-entry T-<name> --goal ... --modules ... --verify ... --class ... --serves none --apply --commit-kb`
+   (a dry run without `--apply`; the values are in `docs/COORDINATOR.md`, "Rows, classes and objectives"). Ask only when a goal
+   or verify command is unclear. The commands refuse a plan with uncommitted changes in `kb`, so commit each hand edit.
 2. **Choose.** `tools/syn/syn coord-next` ranks the ready rows. Dispatch all `ready` rows whose `blocked-by` rows are
    `landed`, up to your maximum (for example 4 to 6); a departure from its order gets a one-line reason in the row. Two
    tasks that touch the same files or module are sequenced, not parallel. Tasks that use a shared fixed resource (a port, a
@@ -205,10 +207,10 @@ worker replies `blocked` and must not work in the main tree instead.
 7. **Clean up.** `tools/syn/syn worktree-sweep --apply` removes idle landed clean trees and archives, then removes, unlanded
    or dirty ones. Unlanded trees stay in the table. Never remove a tree this plan did not create.
 8. **Record.** Update rows and `## Open items` ([how](task-table.md#open-items-and-closing)): a finished row closes with
-   `coord-close-row`, a finished item with `coord-close-item`, a reversible default taken is logged with
+   `coord-close-row <ID> --sha <landed sha>` (plus `--serves none --reason "<text>"` when its `serves` is `none`), a finished item with `coord-close-item`, a reversible default taken is logged with
    `coord-log-decision`. Read the closing commit before accepting it.
 9. **Report** the table in a few lines (landed, broken, waiting, needs-split, what the user must decide, new decision-log
-   entries, rows and items removed), run `tools/syn/syn coord-round-end` (sweep, plan check, commit) and the Round-end
+   entries, rows and items removed), run `tools/syn/syn coord-round-end --no-push` (sweep, plan check, commit) and the Round-end
    checklist, then end the turn in one of the three ways above: if the user gave more work or ready rows remain, start the
    next round; if rows are blocked or waiting on the user, apply the No-stall rule; when the session rule says to, run the
    handover skill.

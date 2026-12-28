@@ -61,20 +61,51 @@ and bring the reply back to the coordinator session.
 3. **Commit both** so the main tree is clean: `git -C kb add plans/coordinator-plan.md && git -C kb commit -m "Add coordinator plan" && git add .claude/skills/coordinate .claude/skills/handover && git commit -m "Link coordinator skills"` (skip the second commit if the links are already committed)
 4. **Start your agent in the main tree,** give it access (`/add-dir ../wt`, `/add-dir ../kb`), and run `/coordinate` followed by one quoted line per task. Say which files each task touches in the line (as below); if you leave it out, the coordinator infers it from the goal and asks when unsure.
 
+## Rows, classes and objectives
+
+The table's columns are the ones the commands need; add rows with `coord-add-entry`, not by hand. Every new row names:
+
+- `--modules`: comma-separated existing paths the task touches (for a new file, create it first or name its directory), `kb`,
+  `host:<env>`, or `-`. Rows whose paths overlap are not dispatched together.
+- `--class`: `tooling`, `ops`, `enabler`, `expedite`, `fixed-date` or `owner-utility` (`enabler` and `expedite` also need
+  `--why`). Without a class the entry is parked as an Open item, not added. `coord-next`'s limits per class are the `coord.*`
+  settings in `.syn/config.properties`.
+- `--serves`: `none`, or objective ids. A new project needs no objectives. To declare one, put a line such as
+  `<!-- objective: obj-users kind=product status=active -->` under a heading in a `PROJECT_OBJECTIVES.md` file that you add to `kb/`.
+
+Closing a row whose `serves` is `none` also needs `--serves none --reason "<text>"`, and a landed row needs `--sha` (the commit
+`worktree-land` printed). The commands refuse a plan with uncommitted changes in `kb`: commit any hand edit first
+(`git -C kb commit -m "Update plan" plans/coordinator-plan.md`).
+
 ## Worked example: two independent toy tasks
 
-In a scratch repository set up as above, start a session and type:
+In a scratch repository set up as above, create the two files the tasks will fill (`--modules` names existing paths):
+
+```
+touch docs/glossary.md docs/faq.md
+git add docs/glossary.md docs/faq.md
+git commit -m "Add empty example files"
+```
+
+Then start a session and type:
 
 ```
 /coordinate "Add five terms, one per line. Touches: docs/glossary.md. Verify: test -s docs/glossary.md" "Add three questions. Touches: docs/faq.md. Verify: test -s docs/faq.md"
 ```
 
-The coordinator adds two rows (`coord-add-entry`). The files differ, so the tasks are independent. Table before:
+The coordinator adds two rows. The files differ, so the tasks are independent:
 
-| id | goal | touches | blocked-by | tree | status | sha | verify | next action |
-|---|---|---|---|---|---|---|---|---|
-| T1 | Glossary, five terms | `docs/glossary.md` | | | ready | | `test -s docs/glossary.md` | dispatch |
-| T2 | FAQ, three questions | `docs/faq.md` | | | ready | | `test -s docs/faq.md` | dispatch |
+```
+tools/syn/syn coord-add-entry T1 --goal "Glossary, five terms" --verify "test -s docs/glossary.md" --modules docs/glossary.md --class tooling --serves none --next-action dispatch --apply --commit-kb
+tools/syn/syn coord-add-entry T2 --goal "FAQ, three questions" --verify "test -s docs/faq.md" --modules docs/faq.md --class tooling --serves none --next-action dispatch --apply --commit-kb
+```
+
+Table before:
+
+| id | goal | tree | status | sha | verify | next action | serves | class | why | modules | blocked-by |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| T1 | Glossary, five terms | - | ready | - | test -s docs/glossary.md | dispatch | none | tooling | - | docs/glossary.md | - |
+| T2 | FAQ, three questions | - | ready | - | test -s docs/faq.md | dispatch | none | tooling | - | docs/faq.md | - |
 
 The coordinator ranks them (`coord-next`) and starts two background subagents in one message, each with
 `isolation: "worktree"` and the [worker prompt](../kb/skills/coordinate/prompts.md#worker) taken whole and filled in; the hook
@@ -111,18 +142,14 @@ The `repo:` line is the coordinator's extra check that the kit's own rules still
 The coordinator then closes both rows, cleans up and commits the plan:
 
 ```
-tools/syn/syn coord-close-row T1 --apply --commit-kb
-tools/syn/syn coord-close-row T2 --apply --commit-kb
-tools/syn/syn coord-round-end
+tools/syn/syn coord-close-row T1 --sha <sha-1> --serves none --reason "example task" --apply --commit-kb
+tools/syn/syn coord-close-row T2 --sha <sha-2> --serves none --reason "example task" --apply --commit-kb
+tools/syn/syn coord-round-end --no-push
 ```
 
-Before the close, the table reads (`<sha>` is the commit on the main branch after that task's landing; a rebase changes the
-worker's SHA, so do not copy the one from its reply). A closed row leaves the table:
-
-| id | goal | touches | blocked-by | tree | status | sha | verify | next action |
-|---|---|---|---|---|---|---|---|---|
-| T1 | Glossary, five terms | `docs/glossary.md` | | | landed | `<sha>` | `test -s docs/glossary.md` | close: nothing depends on it |
-| T2 | FAQ, three questions | `docs/faq.md` | | | landed | `<sha>` | `test -s docs/faq.md` | close: nothing depends on it |
+`<sha-1>` and `<sha-2>` are the commits on the main branch that each `worktree-land` printed (`landed <sha> on master`); a rebase
+changes the worker's SHA, so do not copy the one from its reply. A closed row leaves the table. `coord-round-end` pushes `kb`
+unless given `--no-push`; omit it only when you have asked for pushes.
 
 ## Hard rules
 

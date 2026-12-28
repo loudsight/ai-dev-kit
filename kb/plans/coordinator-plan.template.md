@@ -20,6 +20,6 @@ file, and the next session reads it first and deletes it.
 Status: `ready` | `running` | `done-unlanded` | `landed` | `broken` | `blocked` | `needs-split` | `dropped`.
 Escape a pipe inside a cell as `\|`.
 
-| id | goal | touches | blocked-by | tree | status | sha | verify | next action |
-|---|---|---|---|---|---|---|---|---|
-| EXAMPLE | Sample row, delete it: add a glossary | `docs/glossary.md` | | - | ready | | `test -s docs/glossary.md` | delete this row |
+| id | goal | tree | status | sha | verify | next action | serves | class | why | modules | blocked-by |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| EXAMPLE | Sample row, delete it: add a glossary | - | ready | - | `test -s docs/glossary.md` | delete this row | none | tooling | - | - | - |
