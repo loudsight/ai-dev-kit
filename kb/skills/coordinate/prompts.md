@@ -65,8 +65,9 @@ Sent to the `worker-lean` agent, working in the main tree, when an item or row i
 
 ```
 Work in the main tree at <absolute path>. Close these finished rows and Open items in the coordinator plan, one command
-each, with `--apply --commit-kb`: a row with `tools/syn/syn coord-close-row <ID> --evidence <ITEM>=<TEXT>`, an item with
-`tools/syn/syn coord-close-item <ITEM> --evidence <TEXT>`. Evidence per entry (commit SHA and result line, or the named
+each, with `--apply --commit-kb`: a row with `tools/syn/syn coord-close-row <ID> --sha <landed sha>` (add
+`--serves none --reason "<text>"` when its `serves` cell is `none`, and `--evidence <ITEM>=<TEXT>` for each Open item that
+names it), an item with `tools/syn/syn coord-close-item <ITEM> --evidence <TEXT>`. Evidence per entry (commit SHA and result line, or the named
 check, about 300 characters at most):
 <id or item: its evidence, one per line>.
 Run each command without `--apply` first and read what it would remove. If an entry is not clearly finished, or another row

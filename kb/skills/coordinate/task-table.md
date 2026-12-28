@@ -4,13 +4,15 @@ Used by the [coordinate skill](SKILL.md). All files are in `kb/plans`, flat.
 
 ## Task table
 
-`| id | goal | touches | blocked-by | tree | status | sha | verify | next action |`
+`| id | goal | tree | status | sha | verify | next action | serves | class | why | modules | blocked-by |`
 
-- `touches`: the files or modules the task changes. Rows that overlap are not run together.
+- `modules`: the existing paths the task changes (or `kb`, `host:<env>`, `-`). Rows that overlap are not run together.
+- `serves`, `class`, `why`: see `docs/COORDINATOR.md`, "Rows, classes and objectives".
 - `blocked-by`: ids of rows that must be `landed` first, or empty.
 - Status is one of `ready`, `running`, `done-unlanded`, `landed`, `broken`, `blocked`, `needs-split`, `dropped`.
 - Rewrite a row rather than appending to it. `coord-add-entry` adds one; `coord-close-row` removes it when it lands.
-  `coord-check-plan` lists a table the commands cannot parse.
+  `coord-check-plan` lists a table the commands cannot parse. The commands refuse a plan with uncommitted changes in `kb`:
+  commit each hand edit.
 - Escape a pipe inside a cell as `\|`, or the columns shift.
 - A row with no commit (a check, an investigation) has `-` as its `sha` and closes on a named check that passed. Never
   invent a SHA.
