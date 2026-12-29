@@ -139,7 +139,7 @@ Windows a build in a linked worktree may need `-Dmaven.gitcommitid.skip=true` if
 | 9 | `git add` a new two-line shell script at the repository root (not under `scripts/`, which also needs a command header), then commit it | rejected by the ceiling check; `script-check-ceiling --raise "test"` then lets it through. Undo the test commit and restore `scripts/legacy-scripts.tsv` |
 | 10 | Pipe `{"tool_name":"Read","tool_input":{"file_path":"<absolute path of a 500-line file>"}}` into `bash .claude/hooks/bulk-read-guard.sh` | denied; with `jq` off `PATH` it fails open (note it) |
 | 11 | Skills linked or copied; plan inbox linked | one entry per kb skill; a file written to `~/.claude/plans` appears in `kb/plans/inbox/` |
-| 12 | Start the agent; ask "which command finds dead links in the knowledge base?" | it uses `tools/syn/syn catalog`; then ask for a short plan: it lands in `kb/plans/inbox/` |
+| 12 | Start the agent; ask "which command lists past agent sessions that ended with work still open?" (`AGENTS.md` does not name it) | it uses `tools/syn/syn catalog` and answers `session-list-open`; then ask for a short plan: it lands in `kb/plans/inbox/`. Run this outside an agent's scratchpad directory: Claude Code does not load `CLAUDE.md` from one |
 | 13 | `git status --short` and `git -C kb status --short` after the commit | clean |
 | 14 | `readlink kb` | `../kb` |
 | 15 | `tools/syn/syn coord-check-plan kb/plans/coordinator-plan.template.md` | exit 0 (two warnings about objective files you may not have) |
