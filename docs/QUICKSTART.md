@@ -33,11 +33,11 @@ creates it.
 3. **Install the hooks:** `scripts/git-hooks/install.sh`. From now on a commit runs `script-check-ceiling`, and
    `script-check-conventions` when it touches scripts, plugins or `AGENTS.md`.
 4. **Set your shell ceiling.** `scripts/legacy-scripts.tsv` is the high-water mark for shell and Python files (it ships with the
-   mark for this kit's own five files). Once you add the files you copy in, `script-check-ceiling` fails until you accept the new
-   figures with a reason the reviewer sees: `tools/syn/syn script-check-ceiling --raise "existing scripts"`. From then on the
-   mark may only fall (`--lower`). Then `tools/syn/syn script-list-catalog --markdown` rewrites `scripts/INDEX.md`, the generated
+   mark for this kit's own five files). `git add` your files, then run `tools/syn/syn script-check-ceiling`. A repository with
+   shell or Python files of its own fails it until you accept the new figures with a reason the reviewer sees:
+   `tools/syn/syn script-check-ceiling --raise "existing scripts"`. From then on the mark may only fall (`--lower`). Then `tools/syn/syn script-list-catalog --markdown` rewrites `scripts/INDEX.md`, the generated
    index of commands and scripts (`script-check-conventions` fails when it is stale). Both read git's file list, so `git add`
-   your files first, and `git add scripts/legacy-scripts.tsv scripts/INDEX.md` again afterwards: both commands rewrote them.
+   your files first, and `git add scripts/legacy-scripts.tsv scripts/INDEX.md` again afterwards to pick up what they rewrote.
 5. **Edit `AGENTS.md`:** fill in the build and verify commands and the local-tooling notes, and delete what does not fit. Keep it
    under 12,000 characters; `tools/syn/syn script-check-conventions` checks. Tune `.syn/config.properties` too (instruction file
    name and size cap, ceiling manifest, the directories the catalog scans) and the bulk-read guard's threshold.

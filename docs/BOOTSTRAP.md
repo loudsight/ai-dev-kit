@@ -93,9 +93,10 @@ Maven 3.9); Windows 11 and newer toolchains are **[unverified]**.
    with `ClassNotFoundException: com.loudsight.syn.cli.Syn`, run `java` once from `cmd.exe` with
    `-cp C:/path/to/tools/syn/.syn-cache/lib/*` and report it (`MSYS_NO_PATHCONV=1` does not help).
 2. `scripts/git-hooks/install.sh`; check `git config --get core.hooksPath` prints `scripts/git-hooks`. This is per clone.
-3. `git add` the copied files by exact path (the checks read git's file list), then
-   `tools/syn/syn script-check-ceiling --raise "existing scripts"` (the mark may only fall afterwards, with `--lower`), then
-   `tools/syn/syn script-list-catalog --markdown` to regenerate `scripts/INDEX.md`. Both rewrote a file, so add them again:
+3. `git add` the copied files by exact path (the checks read git's file list), then `tools/syn/syn script-check-ceiling`. It
+   passes on the kit's own files. It fails when the target has shell or Python files of its own: accept them with
+   `tools/syn/syn script-check-ceiling --raise "existing scripts"` (the mark may only fall afterwards, with `--lower`). Then
+   `tools/syn/syn script-list-catalog --markdown` to regenerate `scripts/INDEX.md`. Add whatever either command rewrote:
    `git add scripts/legacy-scripts.tsv scripts/INDEX.md`.
 4. Windows has no executable bit. If `script-check-conventions` reports scripts as not executable, record it with
    `git update-index --chmod=+x <file>`.
@@ -162,7 +163,7 @@ Checks run after the commit of step 7. In a shell where step 3's profile loading
 | 8 | `git check-ignore tools/syn/.syn-cache` | prints the path |
 | 9 | `git add` a new two-line shell script at the repository root (not under `scripts/`, which also needs a command header), then commit it | rejected by the ceiling check; `script-check-ceiling --raise "test"` then lets it through. Undo: `git reset -q HEAD~1`, delete the test script, `git checkout -- scripts/legacy-scripts.tsv` |
 | 10 | Pipe `{"tool_name":"Read","tool_input":{"file_path":"<absolute path of a 500-line file>"}}` into `bash .claude/hooks/bulk-read-guard.sh` | denied. Then run `env PATH=/nonexistent /bin/bash .claude/hooks/bulk-read-guard.sh` with the same input: `jq` is not found, so it prints nothing and exits 0 (fails open; note it) |
-| 11 | Skills linked or copied; plan inbox linked | one entry per kb skill; a file written to `~/.claude/plans` appears in `kb/plans/inbox/` |
+| 11 | Skills linked or copied; plan inbox linked | one entry per kb skill; a file written to `~/.claude/plans` appears in `kb/plans/inbox/`. Then delete the test file, or check 13 fails |
 | 12 | Start the agent; ask "which command lists past agent sessions that ended with work still open?" (`AGENTS.md` does not name it) | it uses `tools/syn/syn catalog` and answers `session-list-open`; then ask for a short plan: it lands in `kb/plans/inbox/`. Run this outside an agent's scratchpad directory: Claude Code does not load `CLAUDE.md` from one |
 | 13 | `git status --short` and `git -C kb status --short` after the commit | clean |
 | 14 | `readlink kb` | `../kb` |
