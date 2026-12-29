@@ -68,14 +68,29 @@ The table's columns are the ones the commands need; add rows with `coord-add-ent
 - `--modules`: comma-separated existing paths the task touches (for a new file, create it first or name its directory), `kb`,
   `host:<env>`, or `-`. Rows whose paths overlap are not dispatched together.
 - `--class`: `tooling`, `ops`, `enabler`, `expedite`, `fixed-date` or `owner-utility` (`enabler` and `expedite` also need
-  `--why`). Without a class the entry is parked as an Open item, not added. `coord-next`'s limits per class are the `coord.*`
-  settings in `.syn/config.properties`.
+  `--why`). Without a class the entry is parked as an Open item, not added. **Use `tooling` for ordinary independent work**: the
+  class sets how many rows `coord-next` puts side by side, by the `coord.*` settings in `.syn/config.properties`.
+
+  | class | use for | at once, as shipped |
+  |---|---|---|
+  | `tooling` | the ordinary choice, when none below fits | 4 (`coord.lane.tooling.cap`) |
+  | `owner-utility` | something for your own use that should not crowd out other work | 1, so these rows run one after another |
+  | `ops` | keeping something running | 2 (`coord.lane.ops.share` of `coord.dispatch.max`) |
+  | `enabler` | advancing a declared objective (`--why`) | the dispatch width |
+  | `expedite` | something urgent that jumps the queue (`--why`) | 1 (`coord.expedite.cap`, unset) |
+  | `fixed-date` | a deadline (`--due`, `--estimate`); ranked once it has to start | the dispatch width |
+
+  All rows together are limited to `coord.dispatch.max` (4).
 - `--serves`: `none`, or objective ids. A new project needs no objectives. To declare one, put a line such as
   `<!-- objective: obj-users kind=product status=active -->` under a heading in a `PROJECT_OBJECTIVES.md` file that you add to `kb/`.
 
 Closing a row whose `serves` is `none` also needs `--serves none --reason "<text>"`, and a landed row needs `--sha` (the commit
 `worktree-land` printed). The commands refuse a plan with uncommitted changes in `kb`: commit any hand edit first
 (`git -C kb commit -m "Update plan" plans/coordinator-plan.md`).
+
+**Changing a row.** No command sets a cell (there is no `coord-set`). To record a worker's progress, edit the row's `tree`,
+`status`, `sha` and `next action` cells in `coordinator-plan.md` by hand, commit that file as above and run
+`tools/syn/syn coord-check-plan`. Rows are still added with `coord-add-entry` and removed with `coord-close-row`.
 
 ## Worked example: two independent toy tasks
 

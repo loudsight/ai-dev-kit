@@ -38,23 +38,29 @@ Maven 3.9); Windows 11 and newer toolchains are **[unverified]**.
 2. Workspace location. The [layout](LAYOUT.md) is fixed: `<workspace>/code/<project>`, `<workspace>/code/kb` and
    `<workspace>/code/wt`; ask where `<workspace>` is. Suggested for tools: `<workspace>/programs`.
 3. Which agents are in use, so only their plan links and hooks are set up.
-4. The Maven build, test and lint commands, and which must pass before a push.
+4. The Maven build, test and lint commands, and which must pass before a push. A project with no `pom.xml` yet has none: record
+   that and do not invent them.
 5. Whether to set up the coordinator ([`COORDINATOR.md`](COORDINATOR.md)).
 6. Whether you may edit shell profiles, set user environment variables, install packages or create links in the home directory.
 7. Commit identity, and whether to push at the end.
 
 ## 2. Get the kit
 
-1. `git clone https://github.com/loudsight/ai-dev-kit.git` into an empty directory outside the target repository. On Windows set
-   `git config --global core.autocrlf input` first (or rely on the kit's `.gitattributes`, which forces LF on scripts).
+1. `git clone https://github.com/loudsight/ai-dev-kit.git`. For a new repository made from the template, clone it as
+   `<workspace>/code/<project>` (step 1); for an existing repository, clone it into an empty directory outside that repository. On
+   Windows set `git config --global core.autocrlf input` first (or rely on the kit's `.gitattributes`, which forces LF on scripts).
 2. Read, in this order and only these: `README.md`, `docs/QUICKSTART.md`, `docs/WHAT-EACH-PIECE-IS-FOR.md`, `AGENTS.md`,
    `kb/README.md`. Read `docs/COORDINATOR.md` only if the coordinator is wanted.
-3. If you are starting from the template, the clone is the repository; otherwise copy `AGENTS.md`, `CLAUDE.md`, `kb/`, `tools/syn/`,
+3. **New repository from the template:** the clone is the repository, but drop the kit's own history and the files that belong to
+   its public repository. From the clone's root, after checking with `git remote -v` that it is the fresh kit clone:
+   `rm -rf .git .github .public-repo .public-allowlist`, then `git init`. `README.md` and `LICENSE` are the kit's too: ask the
+   owner whether to keep, replace or delete them; what stays goes into the step 7 commit.
+   **Existing repository:** copy `AGENTS.md`, `CLAUDE.md`, `kb/`, `tools/syn/`,
    `scripts/`, `docs/`, `.claude/`, `.syn/`, `.gitattributes` and your merged `.gitignore` entries into the target. Do not copy `.git/`,
    `tools/syn/.syn-cache/`, `.github/`, `.public-repo` or `.public-allowlist`.
 4. Make the layout with the commands in [QUICKSTART.md](QUICKSTART.md) step 1: `kb` moves to its own repository beside the
-   project and is linked back, and components become submodules. If `../kb` already exists, stop and ask. Then
-   `test -f kb/README.md` exits 0.
+   project and is linked back, and components become submodules. If `../kb` already exists, stop and ask. Leave the project
+   commit to step 7. Then `test -f kb/README.md` exits 0.
 5. Line endings (Windows): `grep -c $'\r' tools/syn/syn scripts/git-hooks/pre-commit .claude/hooks/bulk-read-guard.sh` must print 0 for
    each. If not, re-check out after fixing `.gitattributes`: `git rm --cached -r . && git reset --hard`.
 
@@ -62,17 +68,23 @@ Maven 3.9); Windows 11 and newer toolchains are **[unverified]**.
 
 `scripts/myEnv.sh` puts the toolchain on `PATH` in a shell that lacks it, typically the agent's.
 
-- **macOS and Linux:** edit its three "Your toolchain" lines (`JAVA_HOME`, `MAVEN_HOME`, `WORK_ROOT`) to the real locations, or delete the
-  file if `PATH` already has both tools. An agent shell does not load the user profile, so prefix commands with
-  `source scripts/myEnv.sh &&`. To load it everywhere, source it from `~/.zshenv` (and on macOS also `~/.zprofile`, which restores `PATH`
-  order after the system `path_helper`) or `~/.bashrc`. Ask first.
+- **macOS and Linux:** edit its three "Your toolchain" lines to the real locations, or delete the file if `PATH` already has both
+  tools. `JAVA_HOME` and `MAVEN_HOME` are the installation directories. `WORK_ROOT` is the directory that holds your workspaces;
+  nothing the kit ships reads it (it is there for your own commands and scripts), so the default is harmless. An agent shell may
+  not load your profile, so prefix commands with `source scripts/myEnv.sh &&`. To load it everywhere, source it by absolute path
+  from the files your shell reads. zsh: `~/.zshenv` (and on macOS also `~/.zprofile`, which restores `PATH` order after the system
+  `path_helper`). bash: `~/.bashrc` for interactive shells, and for login shells (`bash -l`) `~/.bash_profile`, or if there is
+  none `~/.bash_login`, then `~/.profile`. A non-interactive `bash -c` reads none of these. Ask first.
 - **Windows (git bash):** symlinks are unreliable, so do not use a `current` link layout. Unpack the JDK and Maven into versioned
   directories (for example `/c/dev/programs/java-25.x`, `/c/dev/programs/maven-3.9.x`) and point the three lines at them with git bash
   paths. Then: append `. "/c/path/to/repo/scripts/myEnv.sh"` to `~/.bashrc`, make sure `~/.bash_profile` sources `~/.bashrc`, and set the
   Windows **user** environment variable `BASH_ENV` to the same file in native form. `BASH_ENV` is what makes a non-interactive `bash -c`,
   which is how an agent runs commands, load the file. `mvn` is a `.cmd` file; git bash runs it by that name.
 - Traps: in zsh never name a variable `path` (it is tied to `PATH`); macOS has no GNU `timeout`.
-- Check in a clean environment: `env -i HOME=$HOME TERM=xterm bash -lc 'java -version; mvn -version'` shows Java 25 and Maven.
+- Check from the repository root in a clean environment; it must show Java 25 and Maven. With the prefix:
+  `env -i HOME="$HOME" TERM=xterm bash -c 'source scripts/myEnv.sh && java -version && mvn -version'`. If you source it from a
+  profile (or deleted the file), check that your login shell finds the tools on its own:
+  `env -i HOME="$HOME" TERM=xterm "$SHELL" -lc 'java -version; mvn -version'`.
 
 ## 4. First run of syn and the git hooks (QUICKSTART steps 2 to 4)
 
@@ -83,7 +95,8 @@ Maven 3.9); Windows 11 and newer toolchains are **[unverified]**.
 2. `scripts/git-hooks/install.sh`; check `git config --get core.hooksPath` prints `scripts/git-hooks`. This is per clone.
 3. `git add` the copied files by exact path (the checks read git's file list), then
    `tools/syn/syn script-check-ceiling --raise "existing scripts"` (the mark may only fall afterwards, with `--lower`), then
-   `tools/syn/syn script-list-catalog --markdown` to regenerate `scripts/INDEX.md`.
+   `tools/syn/syn script-list-catalog --markdown` to regenerate `scripts/INDEX.md`. Both rewrote a file, so add them again:
+   `git add scripts/legacy-scripts.tsv scripts/INDEX.md`.
 4. Windows has no executable bit. If `script-check-conventions` reports scripts as not executable, record it with
    `git update-index --chmod=+x <file>`.
 5. A failing pre-commit hook may not mean a ceiling breach: `syn` itself failing to start also rejects commits with a ceiling message.
@@ -92,7 +105,8 @@ Maven 3.9); Windows 11 and newer toolchains are **[unverified]**.
 ## 5. Adapt AGENTS.md (QUICKSTART step 5)
 
 Edit `AGENTS.md` for the real project: the exact build and verify commands (one per line, never "skip tests" as a default), the local-tooling
-notes from step 3, and pointers to the project's own docs. Delete what does not fit instead of leaving placeholders. Keep it under 12,000
+notes from step 3, and pointers to the project's own docs. With no `pom.xml` yet, replace the `mvn verify` line with a note that
+the commands are added with the first module. Delete what does not fit instead of leaving placeholders. Keep it under 12,000
 characters (`tools/syn/syn script-check-conventions` checks). Add only rules the owner gives you; do not invent rationales. `CLAUDE.md`
 stays exactly `@AGENTS.md`.
 
@@ -102,6 +116,7 @@ stays exactly `@AGENTS.md`.
    (`mkdir -p .claude/skills && for d in kb/skills/*/; do ln -s "../../$d" ".claude/skills/$(basename "$d")"; done`). On Windows `ln -s`
    makes copies unless Developer Mode and `MSYS=winsymlinks:nativestrict` are set (and `git config core.symlinks true` before cloning).
    A copy goes stale when `kb/skills` changes: recopy, or make a junction per skill (`cmd //c mklink //J`). Say which method worked.
+   The commit in step 7 includes them, so that other clones and task worktrees have them.
 2. Plan-mode output: Claude Code writes plans to `~/.claude/plans`. Point it at the inbox. If that directory exists, move it aside first
    (`ln -s` onto a directory nests the link inside it). macOS and Linux: `ln -s "$PWD/kb/plans/inbox" ~/.claude/plans`. Windows (no
    elevation): `cmd //c mklink //J "%USERPROFILE%\.claude\plans" "<repo path>\kb\plans\inbox"`. The link breaks if the repository moves.
@@ -111,10 +126,16 @@ stays exactly `@AGENTS.md`.
    junctions (`cmd //c mklink //J`) for the two `kb` links **[unverified]**.
 4. After moving or retiring any kb document run `tools/syn/syn kb-check-links`.
 
-## 7. Optional: the coordinator
+## 7. Commit
+
+`git status` (and `git -C kb status`), stage the exact kit paths, `.claude/skills` included (`kb` is the link; commit its contents with `git -C kb`), `git commit -m "Add ai-dev-kit"` (the pre-commit hook runs the checks; never `--no-verify`).
+Commit to the main branch unless the owner's team uses branches. Do not push unless asked. If the target repository is public, stop and
+ask how changes get in.
+
+## 8. Optional: the coordinator
 
 Only if the owner says yes. See [`COORDINATOR.md`](COORDINATOR.md). Set `worktree.branch` in `.syn/config.properties` to what
-`git branch --show-current` prints, and commit it: a tree cannot be cut from a branch that does not exist. Needs the commit from step 9 (worktrees are cut from the main branch, `worktree.branch` in `.syn/config.properties`, and must contain
+`git branch --show-current` prints, and commit it: a tree cannot be cut from a branch that does not exist. Needs the commit from step 7 (worktrees are cut from the main branch, `worktree.branch` in `.syn/config.properties`, and must contain
 `kb/` and `AGENTS.md`), git 2.17 or later, and an agent that can start background subagents. Copy
 `kb/plans/coordinator-plan.template.md` to `coordinator-plan.md` and delete the `EXAMPLE` row and `EXAMPLE` open item. Link both
 the `coordinate` and `handover` skills (step 6). Worktrees live in `<workspace>/code/wt/` ([LAYOUT.md](LAYOUT.md)), created and
@@ -124,11 +145,14 @@ and `worktree-sweep`; Claude Code needs `/add-dir ../wt` and `/add-dir ../kb` on
 [COORDINATOR.md](COORDINATOR.md). On
 Windows a build in a linked worktree may need `-Dmaven.gitcommitid.skip=true` if it uses the git-commit-id plugin. **[unverified]**
 
-## 8. Checks (run all; report PASS or FAIL with the actual output; claim PASS only for what ran)
+## 9. Checks (run all; report PASS or FAIL with the actual output; claim PASS only for what ran)
+
+Checks run after the commit of step 7. In a shell where step 3's profile loading is not set up, prefix every check that runs
+`java`, `mvn`, `tools/syn/syn` or `git commit` (the hook runs `syn`) with `source scripts/myEnv.sh &&`.
 
 | # | Check | Expected |
 |---|---|---|
-| 1 | `java -version`, `mvn -version` in a clean shell (step 3) | Java 25, a Maven version |
+| 1 | the clean-environment command of step 3 | Java 25, a Maven version |
 | 2 | `tools/syn/syn catalog` | table of commands, exit 0 |
 | 3 | `tools/syn/syn script-check-conventions` | exit 0, AGENTS.md under 12,000 characters |
 | 4 | `tools/syn/syn script-check-ceiling` | exit 0 |
@@ -136,19 +160,13 @@ Windows a build in a linked worktree may need `-Dmaven.gitcommitid.skip=true` if
 | 6 | `git config --get core.hooksPath` | `scripts/git-hooks` |
 | 7 | `cat CLAUDE.md` | `@AGENTS.md` |
 | 8 | `git check-ignore tools/syn/.syn-cache` | prints the path |
-| 9 | `git add` a new two-line shell script at the repository root (not under `scripts/`, which also needs a command header), then commit it | rejected by the ceiling check; `script-check-ceiling --raise "test"` then lets it through. Undo the test commit and restore `scripts/legacy-scripts.tsv` |
-| 10 | Pipe `{"tool_name":"Read","tool_input":{"file_path":"<absolute path of a 500-line file>"}}` into `bash .claude/hooks/bulk-read-guard.sh` | denied; with `jq` off `PATH` it fails open (note it) |
+| 9 | `git add` a new two-line shell script at the repository root (not under `scripts/`, which also needs a command header), then commit it | rejected by the ceiling check; `script-check-ceiling --raise "test"` then lets it through. Undo: `git reset -q HEAD~1`, delete the test script, `git checkout -- scripts/legacy-scripts.tsv` |
+| 10 | Pipe `{"tool_name":"Read","tool_input":{"file_path":"<absolute path of a 500-line file>"}}` into `bash .claude/hooks/bulk-read-guard.sh` | denied. Then run `env PATH=/nonexistent /bin/bash .claude/hooks/bulk-read-guard.sh` with the same input: `jq` is not found, so it prints nothing and exits 0 (fails open; note it) |
 | 11 | Skills linked or copied; plan inbox linked | one entry per kb skill; a file written to `~/.claude/plans` appears in `kb/plans/inbox/` |
 | 12 | Start the agent; ask "which command lists past agent sessions that ended with work still open?" (`AGENTS.md` does not name it) | it uses `tools/syn/syn catalog` and answers `session-list-open`; then ask for a short plan: it lands in `kb/plans/inbox/`. Run this outside an agent's scratchpad directory: Claude Code does not load `CLAUDE.md` from one |
 | 13 | `git status --short` and `git -C kb status --short` after the commit | clean |
 | 14 | `readlink kb` | `../kb` |
 | 15 | `tools/syn/syn coord-check-plan kb/plans/coordinator-plan.template.md` | exit 0 (two warnings about objective files you may not have) |
-
-## 9. Commit
-
-`git status` (and `git -C kb status`), stage the exact kit paths (`kb` is the link; commit its contents with `git -C kb`), `git commit -m "Add ai-dev-kit"` (the pre-commit hook runs the checks; never `--no-verify`).
-Commit to the main branch unless the owner's team uses branches. Do not push unless asked. If the target repository is public, stop and
-ask how changes get in.
 
 ## What this kit does not do
 

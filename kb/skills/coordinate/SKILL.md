@@ -178,8 +178,11 @@ worker replies `blocked` and must not work in the main tree instead.
 
 1. **Intake.** Add each new task with
    `tools/syn/syn coord-add-entry T-<name> --goal ... --modules ... --verify ... --class ... --serves none --apply --commit-kb`
-   (a dry run without `--apply`; the values are in `docs/COORDINATOR.md`, "Rows, classes and objectives"). Ask only when a goal
-   or verify command is unclear. The commands refuse a plan with uncommitted changes in `kb`, so commit each hand edit.
+   (a dry run without `--apply`; the values are in `docs/COORDINATOR.md`, "Rows, classes and objectives"). Use `--class tooling`
+   unless another class there plainly fits: `owner-utility` is capped at one row at a time, so independent tasks would serialize.
+   Ask only when a goal or verify command is unclear. No command changes a row's `tree`, `status`, `sha` or `next action`: edit
+   those cells by hand. The commands refuse a plan with uncommitted changes in `kb`, so commit each hand edit
+   (`git -C kb commit -m "Update plan" plans/coordinator-plan.md`).
 2. **Choose.** `tools/syn/syn coord-next` ranks the ready rows. Dispatch all `ready` rows whose `blocked-by` rows are
    `landed`, up to your maximum (for example 4 to 6); a departure from its order gets a one-line reason in the row. Two
    tasks that touch the same files or module are sequenced, not parallel. Tasks that use a shared fixed resource (a port, a
