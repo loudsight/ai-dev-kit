@@ -8,12 +8,16 @@ creates it.
    lines to yours), and `docs/`.
 
    Then make the layout. With the project at `<workspace>/code/<project>` and no `<workspace>/code/kb` yet, run from
-   the project root (macOS and Linux):
+   the project root (macOS and Linux). Both commits need an identity: `git config user.name` and `git config user.email` must print
+   one. If it is set only in the project's own config, not globally, set the same in `../kb` after `git init`
+   (`git -C ../kb config user.name "<name>"`, and `user.email` likewise). The `symbolic-ref` line gives `kb` the project's branch
+   name, whatever `init.defaultBranch` says.
 
    ```
    git rm -r -q --cached --ignore-unmatch kb
    mv kb ../kb
    git -C ../kb init
+   git -C ../kb symbolic-ref HEAD "refs/heads/$(git branch --show-current)"
    git -C ../kb add README.md architecture decisions explorations issues plans recipes skills
    git -C ../kb commit -m "Start kb"
    ln -s ../kb kb
@@ -33,7 +37,7 @@ creates it.
    figures with a reason the reviewer sees: `tools/syn/syn script-check-ceiling --raise "existing scripts"`. From then on the
    mark may only fall (`--lower`). Then `tools/syn/syn script-list-catalog --markdown` rewrites `scripts/INDEX.md`, the generated
    index of commands and scripts (`script-check-conventions` fails when it is stale). Both read git's file list, so `git add`
-   your files first.
+   your files first, and `git add scripts/legacy-scripts.tsv scripts/INDEX.md` again afterwards: both commands rewrote them.
 5. **Edit `AGENTS.md`:** fill in the build and verify commands and the local-tooling notes, and delete what does not fit. Keep it
    under 12,000 characters; `tools/syn/syn script-check-conventions` checks. Tune `.syn/config.properties` too (instruction file
    name and size cap, ceiling manifest, the directories the catalog scans) and the bulk-read guard's threshold.
@@ -110,3 +114,4 @@ string or a secret. The list of private strings lives outside the repository.
 The template carries a CI workflow, `.github/workflows/public-guard.yml`, that is switched off in your repository: its job runs only in
 the repository named in its `if` line, because the check needs a denylist you do not have yet. When you have one, set the repository secret
 `PRIVATE_DENYLIST` and delete that `if` line (or rerun `publish-install-hooks --ci`, which writes the unconditional version).
+A repository set up with [BOOTSTRAP.md](BOOTSTRAP.md) does not have the workflow: there, `publish-install-hooks --ci` adds it.

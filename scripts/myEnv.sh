@@ -4,7 +4,7 @@
 # --- Your toolchain -------------------------------------------------------------
 export JAVA_HOME="${JAVA_HOME:-$HOME/tools/jdk/current}"
 MAVEN_HOME="${MAVEN_HOME:-$HOME/tools/maven/current}"
-export WORK_ROOT="${WORK_ROOT:-$HOME/work}"
+export WORK_ROOT="${WORK_ROOT:-$HOME/work}"  # holds your workspaces; for your own scripts, unused by the kit
 # --------------------------------------------------------------------------------
 
 # Prepend, then drop duplicate PATH entries so repeated sourcing does not grow PATH.
