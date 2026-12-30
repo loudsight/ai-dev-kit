@@ -42,16 +42,17 @@ outside the project, so give Claude Code access once per session: `/add-dir ../w
 it is declined or cannot be asked, the call fails with a permission error and the worker replies `blocked`.
 
 **An agent without these hooks** (not Claude Code): create a tree yourself with
-`git worktree add --detach ../wt/t1 <main branch>`, start the worker inside it, and land it by hand: `git -C ../wt/t1 rebase
+`git worktree add --detach ../wt/t1 <main branch>`. The first time, also run `ln -s ../kb ../wt/kb`: a tree's `kb`
+link points at `../kb` beside it, and dangles without this. Then start the worker inside the tree, and land it by hand: `git -C ../wt/t1 rebase
 <main branch>`, then `git merge --ff-only <that commit>` in the main tree, `git worktree remove` afterwards. Without an agent
 that can run background subagents at all, run each worker yourself: one agent session per worktree, the same worker prompt,
 and bring the reply back to the coordinator session.
 
 ## Set up
 
-0. **Commit the kit files first** (QUICKSTART step 1, which also makes the layout) so that worktrees cut from the main branch contain
-   `AGENTS.md`, the `kb` link and the rest. Before committing, set `worktree.branch` in `.syn/config.properties` to what
-   `git branch --show-current` prints:
+0. **Commit the kit files first** (QUICKSTART steps 1 to 5; step 1 makes the layout) so that worktrees cut from the main branch
+   contain `AGENTS.md`, the `kb` link and the rest. Set `worktree.branch` in `.syn/config.properties` to what
+   `git branch --show-current` prints, then commit anything `git status` still shows:
    `git add AGENTS.md CLAUDE.md .gitignore .gitattributes kb docs tools scripts .claude .syn && git commit -m "Add ai-dev-kit"`
    Never commit `tools/syn/.syn-cache/` (a downloaded cache; `.gitignore` excludes it, so do not copy it over).
 1. **Link the skills** (skip if QUICKSTART step 6 already linked all of `kb/skills/`):
