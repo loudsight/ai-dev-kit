@@ -25,7 +25,7 @@ creates it.
    ```
 
    Add each component as a submodule (`git submodule add <url> <module>`) and list it in a root `pom.xml` of `pom` packaging.
-   Commit the project. Give `kb` a remote of its own when you share it; on another machine clone it as `../kb` beside a
+   The project is committed after step 5. Give `kb` a remote of its own when you share it; on another machine clone it as `../kb` beside a
    `git clone --recurse-submodules` of the project (`kb` is the committed link).
 2. **Run `tools/syn/syn catalog`.** The first run has Maven fetch `syn` and its generic commands from Maven Central into
    `tools/syn/.syn-cache/` (a few seconds; a mismatched download fails instead of warning). Ignore `.syn-cache/` in git (the
@@ -41,6 +41,9 @@ creates it.
 5. **Edit `AGENTS.md`:** fill in the build and verify commands and the local-tooling notes, and delete what does not fit. Keep it
    under 12,000 characters; `tools/syn/syn script-check-conventions` checks. Tune `.syn/config.properties` too (instruction file
    name and size cap, ceiling manifest, the directories the catalog scans) and the bulk-read guard's threshold.
+
+   Then commit the project, including what steps 4 and 5 changed (add your submodules and root `pom.xml` if you have them):
+   `git add AGENTS.md CLAUDE.md .gitignore .gitattributes kb docs tools scripts .claude .syn && git commit -m "Add ai-dev-kit"`
 6. **Give your agent the skills.** Claude Code reads skills from `.claude/skills/`:
    `mkdir -p .claude/skills && for d in kb/skills/*/; do ln -s "../../$d" ".claude/skills/$(basename "$d")"; done`.
    Commit the links (`git add .claude/skills && git commit -m "Link skills"`), so that other clones and task worktrees have them.
