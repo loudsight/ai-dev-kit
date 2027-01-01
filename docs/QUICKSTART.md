@@ -20,9 +20,14 @@ creates it.
    git -C ../kb symbolic-ref HEAD "refs/heads/$(git branch --show-current)"
    git -C ../kb add README.md architecture decisions explorations issues plans recipes skills
    git -C ../kb commit -m "Start kb"
+   git -C ../kb status --short
    ln -s ../kb kb
    git add kb
    ```
+
+   The `status` line must print nothing. If the project already had a `kb/`, any file or directory of its own outside the ones
+   named above is listed there. The first line has already untracked it from the project, so add each one by exact path
+   (`git -C ../kb add <path>`) and commit (`git -C ../kb commit -m "Add existing kb files"`), or it is in neither repository.
 
    Add each component as a submodule (`git submodule add <url> <module>`) and list it in a root `pom.xml` of `pom` packaging.
    The project is committed after step 5. Give `kb` a remote of its own when you share it; on another machine clone it as `../kb` beside a
