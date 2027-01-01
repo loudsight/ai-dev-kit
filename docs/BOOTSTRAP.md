@@ -57,7 +57,9 @@ Maven 3.9); Windows 11 and newer toolchains are **[unverified]**.
    owner whether to keep, replace or delete them; what stays goes into the step 7 commit.
    **Existing repository:** copy `AGENTS.md`, `CLAUDE.md`, `kb/`, `tools/syn/`,
    `scripts/`, `docs/`, `.claude/`, `.syn/`, `.gitattributes` and your merged `.gitignore` entries into the target. Do not copy `.git/`,
-   `tools/syn/.syn-cache/`, `.github/`, `.public-repo` or `.public-allowlist`.
+   `tools/syn/.syn-cache/`, `.github/`, `.public-repo` or `.public-allowlist`. Commit the target's own work first, then read
+   `git status --short` after copying: a line starting ` M` is a file of the target's that the copy replaced (an existing
+   `kb/README.md`, say). Restore it with `git checkout -- <path>` and merge the kit's text into it by hand.
 4. Make the layout with the commands in [QUICKSTART.md](QUICKSTART.md) step 1: `kb` moves to its own repository beside the
    project and is linked back, and components become submodules. If `../kb` already exists, stop and ask. Leave the project
    commit to step 7. Then `test -f kb/README.md` exits 0.
@@ -138,7 +140,7 @@ ask how changes get in.
 Only if the owner says yes. See [`COORDINATOR.md`](COORDINATOR.md). Set `worktree.branch` in `.syn/config.properties` to what
 `git branch --show-current` prints, and commit it: a tree cannot be cut from a branch that does not exist. Needs the commit from step 7 (worktrees are cut from the main branch, `worktree.branch` in `.syn/config.properties`, and must contain
 `kb/` and `AGENTS.md`), git 2.17 or later, and an agent that can start background subagents. Copy
-`kb/plans/coordinator-plan.template.md` to `coordinator-plan.md` and delete the `EXAMPLE` row and `EXAMPLE` open item. Link both
+`kb/plans/coordinator-plan.template.md` to `coordinator-plan.md` (its table is empty; `coord-add-entry` fills it). Link both
 the `coordinate` and `handover` skills (step 6). Worktrees live in `<workspace>/code/wt/` ([LAYOUT.md](LAYOUT.md)), created and
 removed by the `WorktreeCreate` and `WorktreeRemove` hooks in `.claude/settings.json` and landed with `tools/syn/syn worktree-land`
 and `worktree-sweep`; Claude Code needs `/add-dir ../wt` and `/add-dir ../kb` once per session. On a landing conflict

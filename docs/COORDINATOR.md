@@ -58,13 +58,17 @@ and bring the reply back to the coordinator session.
 1. **Link the skills** (skip if QUICKSTART step 6 already linked all of `kb/skills/`):
    `mkdir -p .claude/skills && ln -s ../../kb/skills/coordinate .claude/skills/coordinate`
    `ln -s ../../kb/skills/handover .claude/skills/handover`
-2. **Create the plan from the template:** `cd kb/plans && cp coordinator-plan.template.md coordinator-plan.md && cd ../..`, then open the new file and **delete the `EXAMPLE` row (keep the table header) and the `EXAMPLE` open item**; `tools/syn/syn coord-check-plan` then reports any defect in the plan (the template itself passes it, with two warnings about objective files you do not have). The `## Open items` checklist is the standing list of follow-ups; the coordinator edits it in place and asks you about the ones that need a decision, in one question, at the start of each session.
+2. **Create the plan from the template:** `cd kb/plans && cp coordinator-plan.template.md coordinator-plan.md && cd ../..`, then run `tools/syn/syn coord-check-plan`, which reports any defect in the plan (a fresh copy passes, with two warnings about objective files you do not have). The `## Open items` checklist holds handed-over work and questions for you; the coordinator asks you about the ones that need a decision, in one question, at the start of each session. Other follow-ups go to `coordinator-backlog.md` (`coord-add-item`).
 3. **Commit both** so the main tree is clean: `git -C kb add plans/coordinator-plan.md && git -C kb commit -m "Add coordinator plan" && git add .claude/skills/coordinate .claude/skills/handover && git commit -m "Link coordinator skills"` (skip the second commit if the links are already committed)
 4. **Start your agent in the main tree,** give it access (`/add-dir ../wt`, `/add-dir ../kb`), and run `/coordinate` followed by one quoted line per task. Say which files each task touches in the line (as below); if you leave it out, the coordinator infers it from the goal and asks when unsure.
 
 ## Rows, classes and objectives
 
-The table's columns are the ones the commands need; add rows with `coord-add-entry`, not by hand. Every new row names:
+The table's columns are the ones the commands need; add rows with `coord-add-entry`, not by hand. Each row points at an entry file,
+`entries/<ID>.md` beside the plan, which the command writes: the goal, verify command, next action and why.
+
+**Only handed-over work goes in the plan.** Start `--goal` with `[handed-over]` for work you gave the coordinator (or give
+`--blocked-by "owner: <action>"` for a row that waits on you); otherwise the command refuses the row. Every new row names:
 
 - `--modules`: comma-separated existing paths the task touches (for a new file, create it first or name its directory), `kb`,
   `host:<env>`, or `-`. Rows whose paths overlap are not dispatched together.
@@ -89,9 +93,14 @@ Closing a row whose `serves` is `none` also needs `--serves none --reason "<text
 `worktree-land` printed). The commands refuse a plan with uncommitted changes in `kb`: commit any hand edit first
 (`git -C kb commit -m "Update plan" plans/coordinator-plan.md`).
 
-**Changing a row.** No command sets a cell (there is no `coord-set`). To record a worker's progress, edit the row's `tree`,
-`status`, `sha` and `next action` cells in `coordinator-plan.md` by hand, commit that file as above and run
-`tools/syn/syn coord-check-plan`. Rows are still added with `coord-add-entry` and removed with `coord-close-row`.
+**Changing a row.** No command sets a cell (there is no `coord-set`). To record a worker's progress, edit the row's `status` and
+`sha` cells in `coordinator-plan.md` and the `## Next action` section of its entry file by hand, commit them
+(`git -C kb commit -m "Update plan" plans/coordinator-plan.md plans/entries/<ID>.md`) and run `tools/syn/syn coord-check-plan`.
+Rows are still added with `coord-add-entry` and removed, with their entry files, by `coord-close-row`.
+
+**A plan from an earlier copy of the kit** has `tree`, `verify` and `next action` columns, which `syn` 0.0.9 and later refuse. Take
+the template's table header, and move each row's goal, verify command, next action and why into `entries/<ID>.md` under
+`## Goal`, `## Verify`, `## Next action` and `## Why`.
 
 ## Worked example: two independent toy tasks
 
@@ -112,16 +121,16 @@ Then start a session and type:
 The coordinator adds two rows. The files differ, so the tasks are independent:
 
 ```
-tools/syn/syn coord-add-entry T1 --goal "Glossary, five terms" --verify "test -s docs/glossary.md" --modules docs/glossary.md --class tooling --serves none --next-action dispatch --apply --commit-kb
-tools/syn/syn coord-add-entry T2 --goal "FAQ, three questions" --verify "test -s docs/faq.md" --modules docs/faq.md --class tooling --serves none --next-action dispatch --apply --commit-kb
+tools/syn/syn coord-add-entry T1 --goal "[handed-over] Glossary, five terms" --verify "test -s docs/glossary.md" --modules docs/glossary.md --class tooling --serves none --next-action dispatch --apply --commit-kb
+tools/syn/syn coord-add-entry T2 --goal "[handed-over] FAQ, three questions" --verify "test -s docs/faq.md" --modules docs/faq.md --class tooling --serves none --next-action dispatch --apply --commit-kb
 ```
 
 Table before:
 
-| id | goal | tree | status | sha | verify | next action | serves | class | why | modules | blocked-by |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| T1 | Glossary, five terms | - | ready | - | test -s docs/glossary.md | dispatch | none | tooling | - | docs/glossary.md | - |
-| T2 | FAQ, three questions | - | ready | - | test -s docs/faq.md | dispatch | none | tooling | - | docs/faq.md | - |
+| id | title | entry | status | sha | serves | class | modules | blocked-by |
+|---|---|---|---|---|---|---|---|---|
+| T1 | [handed-over] Glossary, five terms | entries/T1.md | ready | - | none | tooling | docs/glossary.md | - |
+| T2 | [handed-over] FAQ, three questions | entries/T2.md | ready | - | none | tooling | docs/faq.md | - |
 
 The coordinator ranks them (`coord-next`) and starts two background subagents in one message, each with
 `isolation: "worktree"` and the [worker prompt](../kb/skills/coordinate/prompts.md#worker) taken whole and filled in; the hook
@@ -139,9 +148,12 @@ exactly. A bare "verify: pass" is bounced back to the worker. The coordinator la
 result line; a change with nothing to build, like this one, is landed with `--no-verify-claim` and a reason):
 
 ```
-tools/syn/syn worktree-land ../wt/<tree-1> --no-verify-claim "docs-only, checked with test -s"
-tools/syn/syn worktree-land ../wt/<tree-2> --no-verify-claim "docs-only, checked with test -s"
+tools/syn/syn worktree-land <tree-1> --no-verify-claim "docs-only, checked with test -s"
+tools/syn/syn worktree-land <tree-2> --no-verify-claim "docs-only, checked with test -s"
 ```
+
+`<tree-1>` and `<tree-2>` are the tree paths the workers replied with (the hook makes them `../wt/<name>/<project>`).
+`worktree-land` refuses a tree made by hand with `git worktree add`; land that one with git, as above.
 
 T2's rebase (inside `worktree-land`) picks up T1's commit; the files do not overlap, so it succeeds. A verifier agent (the skill's verifier prompt) then runs
 each verify command on the main tree and replies with at most three lines per module: pass or fail, the test count and any
@@ -163,7 +175,7 @@ tools/syn/syn coord-close-row T2 --sha <sha-2> --serves none --reason "example t
 tools/syn/syn coord-round-end --no-push
 ```
 
-`<sha-1>` and `<sha-2>` are the commits on the main branch that each `worktree-land` printed (`landed <sha> on master`); a rebase
+`<sha-1>` and `<sha-2>` are the commits on the main branch that each `worktree-land` printed (`landed <sha> on <branch>`); a rebase
 changes the worker's SHA, so do not copy the one from its reply. A closed row leaves the table. `coord-round-end` pushes `kb`
 unless given `--no-push`; omit it only when you have asked for pushes.
 

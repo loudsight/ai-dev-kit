@@ -13,7 +13,7 @@ You start in your own git worktree (a detached checkout of the superproject with
 Work only there and never change the main tree. Run `git branch --show-current` and `pwd` once before any change; if the
 directory is the main tree, or a path is refused for permission, change nothing and reply `blocked:` with what you saw.
 Use one simple command per call: a `cd` on its own does not carry over to the next call, so use the command's directory option.
-Task <id>: <goal in 1-3 sentences, or: read <task file> for the goal and the verify command>.
+Task <id>: <goal in 1-3 sentences, or: read <absolute path of kb/plans/entries/<id>.md> for the goal and the verify command>.
 Touch only: <files>. Do not fix unrelated problems; report them.
 Use one simple command per call (no chains, command substitution, heredocs or loops). This is not a safety rule: chained
 commands trigger unpredictable permission prompts, and a refused chain runs NOTHING, so edits earlier in it are lost.
@@ -82,7 +82,7 @@ Sent to the `worker-lean` agent by the [handover skill](../handover/SKILL.md). R
 
 ```
 Report the state of the repository whose main tree is at <absolute path>. Change nothing: no edits, commits, pushes,
-stashes or removals. This session's trees: <paths, from the plan>.
+stashes or removals. This session's trees: <paths, from the worker reports or `tools/syn/syn worktree-sweep` (a dry run)>.
 The repositories are the superproject at <path>, `<path>/kb` and each submodule. For each one (call it <repo>) check:
 `git -C <repo> status --short`; `git -C <repo> worktree list`; for each tree its `status --short` and whether its
 HEAD is in <main branch> (`git -C <repo> branch --contains <sha> <main branch>`); unpushed commits

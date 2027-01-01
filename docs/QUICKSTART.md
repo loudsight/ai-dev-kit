@@ -7,6 +7,10 @@ creates it.
    `kb/`, `tools/syn/`, `scripts/`, `.claude/`, `.syn/`, `.gitattributes` and `.gitignore` (if you already have one, add its
    lines to yours), and `docs/`.
 
+   In an existing repository, commit your own work before copying, then read `git status --short`: a line starting ` M` is a
+   file of yours that the copy replaced (an existing `kb/README.md`, say). Restore it with `git checkout -- <path>` and merge
+   the kit's text into it by hand, before the commands below move `kb` out.
+
    Then make the layout. With the project at `<workspace>/code/<project>` and no `<workspace>/code/kb` yet, run from
    the project root (macOS and Linux). Both commits need an identity: `git config user.name` and `git config user.email` must print
    one. If it is set only in the project's own config, not globally, set the same in `../kb` after `git init`

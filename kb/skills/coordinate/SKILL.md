@@ -14,7 +14,7 @@ are from the repository root.
 Supporting files, read when you need them:
 
 - [prompts.md](prompts.md): worker, verifier, closing, handover reconcile and push or deploy prompts.
-- [task-table.md](task-table.md): columns, statuses, task files, closing, decision log, plan size.
+- [task-table.md](task-table.md): columns, statuses, entry files, closing, decision log, plan size.
 
 Use the prompt templates whole, never from memory. After a context compaction, re-read this skill and the plan before acting.
 
@@ -23,8 +23,7 @@ Use the prompt templates whole, never from memory. After a context compaction, r
 1. If a `coordinator-handover.md` file exists in `kb/plans`, read it **first**. Every claim in it is unverified: have a worker check it
    and act on it. Each in-flight entry, and each line marked `next session:`, becomes a `ready` row in the first dispatch.
    Once its content is in the plan (rows, and Open items for anything left over), delete the file and commit both.
-2. Read the plan, its `## Open items` included. No plan file means an empty table (copy the template). Delete the template's
-   `EXAMPLE` row and item if still there. Never read the done archive. Run `tools/syn/syn coord-check-plan` and fix what it
+2. Read the plan, its `## Open items` included. No plan file means an empty table (copy the template). Never read the done archive. Run `tools/syn/syn coord-check-plan` and fix what it
    reports before dispatching.
 2a. Run `tools/syn/syn coord-review-previous`: the start-of-round packet for the sessions finished since the last review. It
    only proposes; proposals become Open items, never rows, and the user decides.
@@ -77,7 +76,7 @@ smaller test or an unproven claim.
 - Workers, verifiers and reviewers default to a **mid-size model**, design, diagnosis and review included. Lookups go to a
   small one.
 - Use the strongest model only after the default has failed for lack of capability, or for an irreversible decision. Write
-  the reason in the row. Retry first, then raise effort or model.
+  the reason in the row's entry file. Retry first, then raise effort or model.
 - The coordinator session itself needs little: a smaller, faster model at low effort. How you choose a model is specific to
   your agent.
 
@@ -87,7 +86,7 @@ Long-lived coordinators that relayed status by message and polled for results gr
 expensive. So:
 
 - **The coordinator does bookkeeping only.** This is the whole list of what runs in this session:
-  - read and edit the plan, its task files and the decision log; read and delete the handover file;
+  - read and edit the plan, its entry files and the decision log; read and delete the handover file;
   - the `syn` commands `worktree-land`, `worktree-sweep`, `coord-add-entry`, `coord-next`, `coord-close-row`,
     `coord-close-item`, `coord-log-decision`, `coord-check-plan`, `coord-round-end` and `coord-review-previous`
     (`tools/syn/syn <command> --help`);
@@ -177,14 +176,14 @@ worker replies `blocked` and must not work in the main tree instead.
 ## Round
 
 1. **Intake.** Add each new task with
-   `tools/syn/syn coord-add-entry T-<name> --goal ... --modules ... --verify ... --class ... --serves none --apply --commit-kb`
+   `tools/syn/syn coord-add-entry T-<name> --goal "[handed-over] ..." --modules ... --verify ... --class ... --serves none --apply --commit-kb`
    (a dry run without `--apply`; the values are in `docs/COORDINATOR.md`, "Rows, classes and objectives"). Use `--class tooling`
    unless another class there plainly fits: `owner-utility` is capped at one row at a time, so independent tasks would serialize.
-   Ask only when a goal or verify command is unclear. No command changes a row's `tree`, `status`, `sha` or `next action`: edit
-   those cells by hand. The commands refuse a plan with uncommitted changes in `kb`, so commit each hand edit
-   (`git -C kb commit -m "Update plan" plans/coordinator-plan.md`).
+   Ask only when a goal or verify command is unclear. Only handed-over work is accepted (the marker above). No command changes a row's
+   `status`, `sha` or next action: edit those cells, and `## Next action` in the entry file, by hand. The commands refuse a plan with uncommitted changes in `kb`, so commit each hand edit
+   (`git -C kb commit -m "Update plan" plans/coordinator-plan.md plans/entries/<ID>.md`).
 2. **Choose.** `tools/syn/syn coord-next` ranks the ready rows. Dispatch all `ready` rows whose `blocked-by` rows are
-   `landed`, up to your maximum (for example 4 to 6); a departure from its order gets a one-line reason in the row. Two
+   `landed`, up to your maximum (for example 4 to 6); a departure from its order gets a one-line reason in the entry file. Two
    tasks that touch the same files or module are sequenced, not parallel. Tasks that use a shared fixed resource (a port, a
    container name) run one at a time. So does a task that installs a shared library into a package cache other trees resolve
    from, unless each tree has its own cache. If the main branch has a `broken` row, dispatch only its fix. If the plan is over
@@ -197,7 +196,7 @@ worker replies `blocked` and must not work in the main tree instead.
    tool it lacks (a browser, a skill, a connector, a subagent). A `blocked: missing tool` reply is dispatched again to an
    agent that has the tool. An agent without these hooks: see the last paragraph of `docs/COORDINATOR.md`.
 4. **Wait** for notifications. Do not inspect the trees.
-5. **On each report**, record the commit SHA and verify result in the row. `blocked` and `needs-split` go to the row's next
+5. **On each report**, record the commit SHA and verify result in the row. `blocked` and `needs-split` go to the entry's next
    action, not into more dispatches this round. Every "left undone", "unrelated problems" and "could not determine" line
    becomes an Open item at once (one line each) unless it was fixed this round.
 6. **Land**, one at a time, only rows whose report **quotes the verify command's exact result line** (for example Maven's

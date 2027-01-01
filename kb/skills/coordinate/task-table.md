@@ -4,10 +4,12 @@ Used by the [coordinate skill](SKILL.md). All files are in `kb/plans`, flat.
 
 ## Task table
 
-`| id | goal | tree | status | sha | verify | next action | serves | class | why | modules | blocked-by |`
+`| id | title | entry | status | sha | serves | class | modules | blocked-by |`
 
+- `entry`: `entries/<ID>.md` beside the plan, with `## Goal`, `## Verify`, `## Next action` and `## Why` sections. The row keeps
+  only the routing cells. `coord-add-entry` writes both; the file is committed with the plan so the worker can read it.
 - `modules`: the existing paths the task changes (or `kb`, `host:<env>`, `-`). Rows that overlap are not run together.
-- `serves`, `class`, `why`: see `docs/COORDINATOR.md`, "Rows, classes and objectives".
+- `serves`, `class`, and the entry's why: see `docs/COORDINATOR.md`, "Rows, classes and objectives".
 - `blocked-by`: ids of rows that must be `landed` first, or empty.
 - Status is one of `ready`, `running`, `done-unlanded`, `landed`, `broken`, `blocked`, `needs-split`, `dropped`.
 - Rewrite a row rather than appending to it. `coord-add-entry` adds one; `coord-close-row` removes it when it lands.
@@ -16,17 +18,17 @@ Used by the [coordinate skill](SKILL.md). All files are in `kb/plans`, flat.
 - Escape a pipe inside a cell as `\|`, or the columns shift.
 - A row with no commit (a check, an investigation) has `-` as its `sha` and closes on a named check that passed. Never
   invent a SHA.
-- **Long rows go in a task file.** The row keeps the routing cells; a long goal or verify text goes in
-  `coordinator-task-<id>.md` beside the plan, linked from the goal cell. Commit it before dispatching so the worker can
-  read it, and delete it when the row closes.
+- Only handed-over work is a row: its goal starts `[handed-over]`, or it is blocked by `owner: <action>`.
 
 ## Open items and closing
 
 The plan keeps the table and a standing `## Open items` checklist, edited **in place, never rewritten wholesale**:
-`- [ ] <item> (source; date)`.
+`- [ ] <item> (source; date)`. It holds only handed-over work and questions for the user, marked `[handed-over]` or `[owner]`;
+every other follow-up goes to `coordinator-backlog.md` beside it.
 
-- Add an item **as it arises** (`coord-add-item --live --apply`), not at the end: a user question, a deferred follow-up, debt a worker found, an unverified
-  claim, a pointer, anything promised to the user.
+- Add an item **as it arises**, not at the end: a user question or anything promised to the user with
+  `coord-add-item --live --apply` (mark it `[owner]` or `[handed-over]`); a deferred follow-up, debt a worker found, an unverified
+  claim or a pointer with `coord-add-item --apply` (the backlog).
 - Close an item only when it is verified done and you can name the evidence, never because it is old or forgotten. Check
   for in-flight work first: running agents, dirty or unlanded trees (`tools/syn/syn worktree-sweep`, a dry run), other live
   sessions that touch the plan or main tree.
